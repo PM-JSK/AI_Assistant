@@ -1,0 +1,109 @@
+from pydantic import BaseModel, ConfigDict
+class Login(BaseModel):
+    username: str
+    password: str
+class Text(BaseModel):
+    text: str
+class Enabled(BaseModel):
+    model_config = ConfigDict(strict=True)
+    enabled: bool
+class Account(BaseModel):
+    account_id: str
+class Health(BaseModel):
+    version: str
+    database: str
+    reply_mode: str
+    configured: bool
+class Accepted(BaseModel):
+    task_id: str
+    message_id: str
+    job_id: str
+class Uploaded(BaseModel):
+    document_id: str
+    job_id: str
+class EnabledResult(Enabled):
+    id: str
+class Source(BaseModel):
+    section_id: str
+    version_id: str
+    title: str
+    path: str
+    content_snapshot: str
+class Evidence(BaseModel):
+    section_id: str
+    version_id: str
+    start: int
+    end: int
+    quote: str
+class Task(BaseModel):
+    id: str
+    account_id: str
+    title: str
+    created_at: str
+    updated_at: str
+class Message(BaseModel):
+    id: str
+    task_id: str
+    role: str
+    text: str
+    sequence: int
+    created_at: str
+    job_id: str | None
+    sources: list[Source]
+    conflict_evidence: list[Evidence]
+    trace: dict
+    is_simulated: bool
+class Job(BaseModel):
+    id: str
+    account_id: str
+    kind: str
+    status: str
+    payload: dict
+    created_at: str
+    deadline: str
+    result: dict | None
+    error: str | None
+class Tasks(BaseModel):
+    items: list[Task]
+class TaskDetail(BaseModel):
+    task: Task
+    messages: list[Message]
+    active_job: Job | None
+class Document(BaseModel):
+    id: str
+    filename: str
+    enabled: bool
+    active_version_id: str | None
+class Documents(BaseModel):
+    items: list[Document]
+class Version(BaseModel):
+    id: str
+    document_id: str
+    status: str
+    content: str
+    error: str | None
+class Section(BaseModel):
+    id: str
+    version_id: str
+    title: str
+    path: str
+    content: str
+    topics: list[str]
+class Chunk(BaseModel):
+    id: str
+    section_id: str
+    content: str
+    embedding: list[float]
+class QA(BaseModel):
+    id: str
+    section_id: str
+    question: str
+    similar_questions: list[str]
+    answer: str
+    embedding: list[float]
+class DocumentDetail(Document):
+    active_version: Version | None
+    latest_attempt: Version | None
+    sections: list[Section]
+    chunks: list[Chunk]
+    qa_pairs: list[QA]

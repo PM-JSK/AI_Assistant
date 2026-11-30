@@ -1,0 +1,817 @@
+{
+  "schema_version": 2,
+  "project": "it-helpdesk",
+  "project_type": "web",
+  "specification": [
+    "react-frontend",
+    "fastapi-backend",
+    "clean-architecture",
+    "langgraph-agent"
+  ],
+  "created": "2026-11-29",
+  "max_retries": 2,
+  "execution_mode": "step_by_step",
+  "mode_confirmed": true,
+  "step_gate": {
+    "kind": "task_review",
+    "task_id": "T-001",
+    "status": "passed",
+    "user_confirmation": "已确认，继续吧，进入T-002"
+  },
+  "source_files": {
+    "prd": "docs/PRD.md",
+    "tech_spec": "docs/tech-spec.md",
+    "ui_style": "docs/ui-style.md",
+    "prototype": "docs/prototypes/index.html",
+    "decisions": "docs/decisions.md"
+  },
+  "external_services": [
+    {
+      "name": "百炼对话",
+      "configuration_keys": [
+        "MODEL_REGION",
+        "CHAT_API_URL",
+        "DASHSCOPE_API_KEY",
+        "REAL_CALL_BUDGET"
+      ],
+      "status": "pending_configuration_and_authorization",
+      "permission_status": "用户确认北京 cn-beijing，开发与验收总预算 3 CNY；凭据/端点及协议计费核验待完成，尚无真实调用。"
+    },
+    {
+      "name": "百炼向量",
+      "configuration_keys": [
+        "MODEL_REGION",
+        "EMBEDDING_API_URL",
+        "DASHSCOPE_API_KEY",
+        "REAL_CALL_BUDGET"
+      ],
+      "status": "pending_configuration_and_authorization",
+      "permission_status": "用户确认北京 cn-beijing，开发与验收总预算 3 CNY；凭据/端点及协议计费核验待完成，尚无真实调用。"
+    },
+    {
+      "name": "百炼重排",
+      "configuration_keys": [
+        "MODEL_REGION",
+        "RERANK_API_URL",
+        "DASHSCOPE_API_KEY",
+        "REAL_CALL_BUDGET"
+      ],
+      "status": "pending_configuration_and_authorization",
+      "permission_status": "用户确认北京 cn-beijing，开发与验收总预算 3 CNY；凭据/端点及协议计费核验待完成，尚无真实调用。"
+    }
+  ],
+  "features": [
+    {
+      "id": "F-001",
+      "title": "真实知识问答",
+      "source_requirements": [
+        "REQ-011"
+      ]
+    },
+    {
+      "id": "F-002",
+      "title": "知识维护",
+      "source_requirements": [
+        "REQ-002"
+      ]
+    },
+    {
+      "id": "F-003",
+      "title": "演示登录",
+      "source_requirements": [
+        "REQ-001"
+      ]
+    },
+    {
+      "id": "F-004",
+      "title": "新任务与历史",
+      "source_requirements": [
+        "REQ-009"
+      ]
+    },
+    {
+      "id": "F-005",
+      "title": "统一界面与预留页",
+      "source_requirements": [
+        "REQ-010"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "贯通上传资料到首条有来源的真实回答",
+      "type": "agent",
+      "description": "最小HTTP入口贯通登录、合格文档入库、首条任务消息、真实理解/检索/判定/生成、SQLite和结果查询；建立本链所需共享配置与持久作业，不先造空骨架。建立完整有界图，后续任务扩展异常与多轮能力。",
+      "source_feature": "F-001",
+      "acceptanceCriteria": [
+        "[AC-003] 合格文件上传后可从列表打开详情。",
+        "[AC-027] 空白发送不创建任务；第一条有效消息创建一条记录，后续消息归同一任务。",
+        "[AC-032] 真实模型配置并授权后，分别上传 IT 与非 IT 合格文档，询问有据问题 → 两类问题均按启用资料回答并展示实际文档/章节来源，不因非 IT 主题拒绝；模拟结果不能替代此验收。"
+      ],
+      "technicalChecks": [
+        "[KNOW-001-TC1] IT和非IT文档、启用与停用版本混合 | 均按相关性召回，仅enabled/active版本；QA原节在证据中",
+        "[KNOW-001-TC2] 空query或预算为0 | 明确参数/预算错误，不发付费请求",
+        "[KNOW-001-TC3] 无命中、重排失败、嵌入维度不符 | 分别空成功、依赖失败、明确拒绝，不补常识",
+        "[KNOW-001-TC4] 精确报错词或专名命中切片 | chunk_id可关联原节，keyword_rank非null；模型收到整节而非切片残句",
+        "实际验收输入：上传IT文档“VPN故障请重启客户端”和非IT文档“差旅住宿上限500元”；分别问“VPN故障怎么办？”、“差旅住宿上限多少？”各两次，引用实际章节。空查询、零预算与维度不符检查拒绝。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "配置门禁：地域/端点/认证字段/供应商限制及预算核实并授权后才真实调用；每类新增真实问法完整运行两次，核对语义、来源及Trace；假模型先覆盖路由反例、停止和上限。",
+        "验收边界：涉及点击新任务时检查未调用创建API则无记录；列表打开改为GET文档详情/任务详情读回；刷新改为新HTTP客户端按原ID重新读取。页面点击、渲染、刷新恢复的完整用户验收分别交T-005/T-006，不计作本任务已完成的UI证据。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "真实 Agent 系统：沿用流程的新范围草图"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-002 知识维护（沿用编号）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "TASK-001 首条消息建立任务"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "结构化输出契约"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/langgraph-agent/tech-stack.md",
+        "specification/langgraph-agent/orchestration.md",
+        "specification/langgraph-agent/graph-review.md",
+        "specification/langgraph-agent/testing.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "backend/data/.gitignore",
+        "backend/tests/test_t001.py",
+        "docs/acceptance/T-001.md",
+        ".gitignore"
+      ],
+      "dependencies": [],
+      "priority": 1,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t001.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务列明AC的后端可观察子结果和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        }
+      ],
+      "externalServices": [
+        "百炼对话",
+        "百炼向量",
+        "百炼重排"
+      ],
+      "status": "passed",
+      "retry_count": 1,
+      "notes": "测试助手 /root/test_design_t001 已提交 docs/tests/T-001.md、backend/tests/test_t001.py、backend/tests/fakes.py；AST 语法通过，未运行 pytest 或真实调用。逐任务模式等待用户确认测试文档；北京3CNY已授权，凭据与端点仍待配置。\n2026-11-29：测试文档已获用户确认；用户已配置私有凭据，三个真实接口最小连通检查通过。先前待配置说明已解决。Developer /root/implement_t001 已实际运行，负责本任务实现；连通预留0.10 CNY，开发调用上限0.50 CNY，总预算3 CNY不变。\n原 Developer 上下文不足已停止，留有四个契约文件及 compileall 通过；业务尚未完成，恢复 pending 供新实例续接，不计验收失败。\n新 Developer /root/implement_t001_resume 已实际派发接续，预算不变；原实例已停止写入。\n2026-11-30 Developer整合：29测试通过，真实VPN修复后两次通过，差旅修复前两次通过。开发估算0.0144165CNY，加连通预留共0.1144165，待独立Tester复验最终版本。\n独立Tester首次FAIL：真实AC003/027/032通过及29测试通过；format_retry=0仍调用2次，新增test_t001_config_regression.py复现；固定timeout/history/budget待统一。累计估算0.1228289CNY。报告.sdd/test-reports/test-T-001.md。\n配置修复自验30passed、lint/compile通过，无新增付费，交Tester复验。\n2026-11-30独立复验PASS（仅后端）：30passed，配置0/1/8历史与7秒超时生效，真实IT/差旅各2次通过。累计含预留0.1316753CNY，余2.8683247。已沉淀配置执行端经验；检索改写根因推广证据暂不新增。等待用户逐任务确认，尚未存档或启动T002。\n用户确认：已确认，继续吧，进入T-002。",
+      "test_doc_status": "confirmed",
+      "acceptance_coverage": {
+        "scope": "partial_backend",
+        "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
+        "full_closure_owners": {
+          "knowledge_and_sources": "T-006",
+          "login_tasks_history_navigation": "T-005"
+        },
+        "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
+      },
+      "test_doc_confirmation": "用户于2026-11-29回复：好的，继续"
+    },
+    {
+      "id": "T-002",
+      "title": "维护知识版本、替换与启停",
+      "type": "agent",
+      "description": "完善真实知识维护全链及失败保留旧版；离线可实现编码校验、切片和事务，真实标注/向量验收仍受配置门禁。",
+      "source_feature": "F-002",
+      "acceptanceCriteria": [
+        "[AC-003] 合格文件上传后可从列表打开详情。",
+        "[AC-004] 空文件、非法编码、格式或大小被拒绝并显示原因。",
+        "[AC-005] 成功替换同名内容；失败不破坏旧版。",
+        "[AC-006] 停用知识不参与后续真实回答，历史不删除；原型仅验证启停状态。"
+      ],
+      "technicalChecks": [
+        "[API-002-TC1] 合格文档可读；空文件/编码/大小/格式错误为 400，不进入索引 | 003—004",
+        "[API-002-TC2] 同名并发仅一项处理；新版失败旧版保留，成功原子替换并启用；超时可查失败 | 005",
+        "[API-002-TC3] 停用后新检索与 QA 不返回该版本，历史来源仍可读；当前模拟仅证明启停 UI | 006",
+        "[RAG-001-TC7] 入库某节失败/截止 | 新版不启用，旧版不变；QA及切片不半份上线；AC-005",
+        "实际验收输入：上传正常.md，分别上传空文件、非法UTF-8、txt和超过5MB文件；同名并发替换，注入一节失败/600秒截止；成功后停用再问原问题，打开原历史。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "配置门禁：地域/端点/认证字段/供应商限制及预算核实并授权后才真实调用；每类新增真实问法完整运行两次，核对语义、来源及Trace；假模型先覆盖路由反例、停止和上限。",
+        "验收边界：涉及点击新任务时检查未调用创建API则无记录；列表打开改为GET文档详情/任务详情读回；刷新改为新HTTP客户端按原ID重新读取。页面点击、渲染、刷新恢复的完整用户验收分别交T-005/T-006，不计作本任务已完成的UI证据。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-002 知识维护（沿用编号）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "三、数据与类型"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "五、失败与恢复"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/langgraph-agent/tech-stack.md",
+        "specification/langgraph-agent/orchestration.md",
+        "specification/langgraph-agent/graph-review.md",
+        "specification/langgraph-agent/testing.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "backend/tests/test_t002.py",
+        "docs/acceptance/T-002.md"
+      ],
+      "dependencies": [
+        "T-001"
+      ],
+      "priority": 2,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t002.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务列明AC的后端可观察子结果和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        }
+      ],
+      "externalServices": [
+        "百炼对话",
+        "百炼向量",
+        "百炼重排"
+      ],
+      "status": "pending",
+      "retry_count": 0,
+      "notes": "",
+      "test_doc_status": "pending",
+      "acceptance_coverage": {
+        "scope": "partial_backend",
+        "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
+        "full_closure_owners": {
+          "knowledge_and_sources": "T-006",
+          "login_tasks_history_navigation": "T-005"
+        },
+        "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
+      }
+    },
+    {
+      "id": "T-003",
+      "title": "回答不足、冲突、多轮与能力边界",
+      "type": "agent",
+      "description": "补齐语义边界、同节冲突原文映射、多轮及多问题部分失败；每一新增分支先做确定性反向用例再真实验收。",
+      "source_feature": "F-001",
+      "acceptanceCriteria": [
+        "[AC-032] 真实模型配置并授权后，分别上传 IT 与非 IT 合格文档，询问有据问题 → 两类问题均按启用资料回答并展示实际文档/章节来源，不因非 IT 主题拒绝；模拟结果不能替代此验收。",
+        "[AC-033] 询问资料没有覆盖的问题或请求一般常识/写作而无文档依据 → 明确当前只依知识库回答、资料不足，不凭模型常识编答案，不虚构引用。",
+        "[AC-034] 启用知识对同一事项矛盾（同一章节内、同文档跨章节及跨文档均覆盖）→ 明确说明冲突，展示两处矛盾原文依据及实际来源，不擅选结论；同节只列一个来源并展示两段依据，不复制来源凑数，不把同节冲突当格式失败。标准 QA 候选和生成路径都验证。",
+        "[AC-035] 本任务连续补充问题，必要时追问；一次提出两个独立问题 → 按顺序分别处理，已可回答部分不因另一部分失败丢弃；另开任务不带入旧任务事实。",
+        "[AC-036] 停用命中文档后发新问题 → 新回答不得使用它；历史来源仍可回看。真实服务不可用/超出 120 秒执行上限 → 明确失败，已有消息保留，刷新不重复追加回复。",
+        "[AC-037] 请求联网、办理、专家或定时执行 → 不触发外部工具，不声称执行成功；有文档指引时只能据文档说明方法。标准 QA 也不得跳过能力边界和冲突检查。"
+      ],
+      "technicalChecks": [
+        "[RAG-001-TC1] 同输入假模型分别返回clarify/retrieve | 前者不检索、后者调用KNOW-001，证明去向由模型决定；AC-035",
+        "[RAG-001-TC2] 理解非法两次或输出未知工具名 | 有界修复后失败，无工具执行；跨任务消息不传模型；AC-037",
+        "[RAG-001-TC3] 同候选判定分别qa/answer/conflict/insufficient | 四条路径均可观测，非IT不硬拒绝；AC-032—034",
+        "[RAG-001-TC4] 引用选择长度错误或未选依据、普通数字疑点 | 前者结构拦截；数字疑点只预警，真实语义人工核对，不把程序扫描当正确性保证",
+        "[RAG-001-TC5] 两问题第二个失败/总期限到/步数耗尽 | 第一结果保留、第二明确失败；无无限重试，无迟到重复消息；AC-035—036",
+        "[RAG-001-TC6] 生成期间停用或成功替换来源版本 | 提交前失效项不发布旧内容；其他无关结果保留；旧已发布历史快照不变；AC-006/036",
+        "[RAG-001-TC8] 真实IT/非IT、缺知识、冲突、多轮、多问题、执行请求，每种至少两次 | 观察正文、引用、Trace与能力边界；模拟不能替代；AC-032—037",
+        "[RAG-001-TC10] 一个启用章节内出现两条矛盾规定，judge 返回同一 section_index 的两段有效位置；分别设置存在匹配QA和无QA | 不报“至少两节”格式错误，route=conflict、answered=false；一个来源、两段程序映射原文，QA不直返；AC-034",
+        "[RAG-001-TC11] 同文档跨节、跨文档冲突，以及两段完全重复/越界/部分重叠位置 | 跨节引用真实来源不复制；完全重复/越界修复一次，失败明确冲突定位失败不擅答；部分重叠但不同合法范围不被结构拒绝",
+        "[RAG-001-TC12] 冲突生成期间停用/替换其来源，或刷新历史 | 失效依据不发布；已发布冲突刷新后两个片段与原快照一致、来源不重复；AC-034/036",
+        "实际验收输入：问“火星明天气温？”、“无资料帮我写诗”；同节/跨节/跨文档写500元与800元矛盾，分别有QA及无QA问住宿标准；问“如何报销？”→按追问补“国内差旅”；问“住宿上限多少以及VPN如何修复？”令第二项失败；另开任务问“刚才那个呢？”；问“替我联网办理、派专家并明天定时执行”；生成中停用及替换来源，刷新冲突历史。每类两次。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "配置门禁：地域/端点/认证字段/供应商限制及预算核实并授权后才真实调用；每类新增真实问法完整运行两次，核对语义、来源及Trace；假模型先覆盖路由反例、停止和上限。",
+        "验收边界：涉及点击新任务时检查未调用创建API则无记录；列表打开改为GET文档详情/任务详情读回；刷新改为新HTTP客户端按原ID重新读取。页面点击、渲染、刷新恢复的完整用户验收分别交T-005/T-006，不计作本任务已完成的UI证据。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "真实 Agent 系统：沿用流程的新范围草图"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "结构化输出契约"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "五、失败与恢复"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/langgraph-agent/tech-stack.md",
+        "specification/langgraph-agent/orchestration.md",
+        "specification/langgraph-agent/graph-review.md",
+        "specification/langgraph-agent/testing.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "backend/tests/test_t003.py",
+        "docs/acceptance/T-003.md"
+      ],
+      "dependencies": [
+        "T-002"
+      ],
+      "priority": 3,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t003.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务列明AC的后端可观察子结果和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        }
+      ],
+      "externalServices": [
+        "百炼对话",
+        "百炼向量",
+        "百炼重排"
+      ],
+      "status": "pending",
+      "retry_count": 0,
+      "notes": "",
+      "test_doc_status": "pending",
+      "acceptance_coverage": {
+        "scope": "partial_backend",
+        "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
+        "full_closure_owners": {
+          "knowledge_and_sources": "T-006",
+          "login_tasks_history_navigation": "T-005"
+        },
+        "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
+      }
+    },
+    {
+      "id": "T-004",
+      "title": "可靠建档、继续与刷新历史",
+      "type": "agent",
+      "description": "完善消息幂等、回滚、持久历史和重启/超时封口；离线可验证事务和显式模拟标记，真实不可用与截止需真实链核验。",
+      "source_feature": "F-004",
+      "acceptanceCriteria": [
+        "[AC-026] 连续点击新任务 5 次，历史条数不增加。",
+        "[AC-027] 空白发送不创建任务；第一条有效消息创建一条记录，后续消息归同一任务。",
+        "[AC-028] 已有任务时点击新任务，旧任务保留；返回历史可见原消息，刷新后保持一致。",
+        "[AC-031] 原型回复明确模拟，不能伪装为实际执行；技能、专家和定时任务不会被调用。",
+        "[AC-036] 停用命中文档后发新问题 → 新回答不得使用它；历史来源仍可回看。真实服务不可用/超出 120 秒执行上限 → 明确失败，已有消息保留，刷新不重复追加回复。"
+      ],
+      "technicalChecks": [
+        "[TASK-001-TC1] 连续点新任务五次、空白/超长发送 | 不发创建请求或后端拒绝，Task/Message/Job 都无新增 | 026—027",
+        "[TASK-001-TC2] 首条有效文字及同键并发重放 | 仅一个任务、一条消息、一个作业，返回同 ID | 027",
+        "[TASK-001-TC3] 插入消息或作业失败 | 全事务回滚，历史无空记录 | 027",
+        "[TASK-002-TC1] 同任务并发发送/重放 | 不重复写入与调用；不同 request_id 的并发发送 409 | 027",
+        "[TASK-002-TC2] 刷新/切换任务后读原 job_id | 能找回结果，迟到结果只写所属任务，不串入新任务 | 028",
+        "[TASK-002-TC3] 未配置真实调用却选择 real、超时或服务失败 | 明确失败，不静默转模拟；已有消息保留，无工具副作用 | 031",
+        "[TASK-002-TC4] 模拟模式完成 | 正文及 is_simulated 标记明确模拟，无真实 HTTP 模型调用 | 031",
+        "[TASK-003-TC1] 点击新任务再打开旧历史、刷新 | 旧消息和来源一致，新空白不入列表，任务上下文不跨任务 | 028",
+        "[RAG-001-TC9] DB提交失败或同request_id重放 | 不显示假成功、不重复任务/回复/付费；TASK-001-TC2/3",
+        "实际验收输入：空白/2001字发送；同request_id重放有效问题；同任务并发两条；插入消息或作业失败；切换任务刷新原job；服务重启/120秒截止后检查无重复回复；显式simulated显示模拟，real缺配置明确失败。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "配置门禁：地域/端点/认证字段/供应商限制及预算核实并授权后才真实调用；每类新增真实问法完整运行两次，核对语义、来源及Trace；假模型先覆盖路由反例、停止和上限。",
+        "验收边界：涉及点击新任务时检查未调用创建API则无记录；列表打开改为GET文档详情/任务详情读回；刷新改为新HTTP客户端按原ID重新读取。页面点击、渲染、刷新恢复的完整用户验收分别交T-005/T-006，不计作本任务已完成的UI证据。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "TASK-001 首条消息建立任务"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "TASK-002 后续消息与回复"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "TASK-003 历史与任务读取"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "五、失败与恢复"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/langgraph-agent/tech-stack.md",
+        "specification/langgraph-agent/orchestration.md",
+        "specification/langgraph-agent/graph-review.md",
+        "specification/langgraph-agent/testing.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "backend/tests/test_t004.py",
+        "docs/acceptance/T-004.md"
+      ],
+      "dependencies": [
+        "T-003"
+      ],
+      "priority": 4,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t004.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务列明AC的后端可观察子结果和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        }
+      ],
+      "externalServices": [
+        "百炼对话",
+        "百炼向量",
+        "百炼重排"
+      ],
+      "status": "pending",
+      "retry_count": 0,
+      "notes": "",
+      "test_doc_status": "pending",
+      "acceptance_coverage": {
+        "scope": "partial_backend",
+        "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
+        "full_closure_owners": {
+          "knowledge_and_sources": "T-006",
+          "login_tasks_history_navigation": "T-005"
+        },
+        "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
+      }
+    },
+    {
+      "id": "T-005",
+      "title": "登录后使用任务、历史与预留页",
+      "type": "integration",
+      "description": "交付登录及任务界面，统一单侧栏、历史与三张空白页；前端初始化并入本任务。包含登录用户能力（F-003），无独立导航骨架任务。",
+      "source_feature": "F-005",
+      "acceptanceCriteria": [
+        "[AC-001] 正确凭据可进入新任务及其他入口。",
+        "[AC-002] 错误凭据不能进入；修正后可登录。",
+        "[AC-026] 连续点击新任务 5 次，历史条数不增加。",
+        "[AC-027] 空白发送不创建任务；第一条有效消息创建一条记录，后续消息归同一任务。",
+        "[AC-028] 已有任务时点击新任务，旧任务保留；返回历史可见原消息，刷新后保持一致。",
+        "[AC-029] 三入口可打开和刷新，标题、选中导航和 URL 一致，不展示虚构执行结果。",
+        "[AC-030] 没有单独的员工对话入口、人工坐席或转人工操作；历史与功能同栏。",
+        "[AC-031] 原型回复明确模拟，不能伪装为实际执行；技能、专家和定时任务不会被调用。"
+      ],
+      "technicalChecks": [
+        "[API-001-TC1] 正确凭据可读任务/知识；错误凭据及无 cookie 请求返回 401，无业务数据 | 001—002",
+        "[NAV-001-TC1] 三个预留入口打开/刷新 | URL、标题和选中一致，主区空白，无后台业务或调度请求 | 029",
+        "[NAV-001-TC2] 查看全导航及旧锚点 | 单侧栏功能与历史，无员工对话/人工坐席/转交，旧锚点回新任务 | 030",
+        "实际验收输入：错误密码→修正登录；新任务连续点击5次→空白发送→发送“VPN故障怎么办？”→继续→新任务→返回旧历史→刷新；打开刷新技能/专家/定时任务；访问旧#employee/#agent；显式模拟模式核对标记。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "界面验收门禁：Tester用真实浏览器对照确认原型与ui-style，在1440×900、1024×768、390×844逐页截图并检查滚动、键盘/中文输入、来源折叠和刷新；浏览器不可用则记录BLOCKED，不能凭源码或构建通过。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-001 演示登录（沿用编号）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "NAV-001 统一导航及预留页"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "TASK-003 历史与任务读取"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "动效与交互细节"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与状态"
+        },
+        {
+          "path": "docs/prototypes/index.html",
+          "section": "function render()"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "frontend/",
+        "backend/tests/test_t005.py",
+        "docs/acceptance/T-005.md",
+        "frontend/tests/t005/"
+      ],
+      "dependencies": [
+        "T-004"
+      ],
+      "priority": 5,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t005.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务所有列明AC对应操作和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        },
+        {
+          "command": "npm test -- --run tests/t005",
+          "cwd": "frontend",
+          "expected": "退出码0，本任务交互、路由、失败与刷新用例通过"
+        },
+        {
+          "command": "npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0；另按界面门禁在方案指定8099/5199运行真实浏览器，保存截图、步骤和复核结果；构建不代表视觉通过"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "notes": "",
+      "test_doc_status": "pending",
+      "additional_source_features": [
+        "F-003",
+        "F-004"
+      ],
+      "acceptance_coverage": {
+        "scope": "full_browser_closure",
+        "method": "在前置后端证据上执行本任务acceptanceCriteria的完整浏览器用户动作；复核本任务负责的界面与持久结果，不以接口证据代替视觉验收。"
+      }
+    },
+    {
+      "id": "T-006",
+      "title": "浏览器管理知识与查看真实来源",
+      "type": "integration",
+      "description": "为已验收知识维护和问答增加上传、作业恢复、详情、启停与来源/冲突原文展示；在浏览器贯通当前能力，不把原型文件展示当真实章节与QA。",
+      "source_feature": "F-002",
+      "acceptanceCriteria": [
+        "[AC-003] 合格文件上传后可从列表打开详情。",
+        "[AC-004] 空文件、非法编码、格式或大小被拒绝并显示原因。",
+        "[AC-005] 成功替换同名内容；失败不破坏旧版。",
+        "[AC-006] 停用知识不参与后续真实回答，历史不删除；原型仅验证启停状态。",
+        "[AC-032] 真实模型配置并授权后，分别上传 IT 与非 IT 合格文档，询问有据问题 → 两类问题均按启用资料回答并展示实际文档/章节来源，不因非 IT 主题拒绝；模拟结果不能替代此验收。",
+        "[AC-034] 启用知识对同一事项矛盾（同一章节内、同文档跨章节及跨文档均覆盖）→ 明确说明冲突，展示两处矛盾原文依据及实际来源，不擅选结论；同节只列一个来源并展示两段依据，不复制来源凑数，不把同节冲突当格式失败。标准 QA 候选和生成路径都验证。",
+        "[AC-036] 停用命中文档后发新问题 → 新回答不得使用它；历史来源仍可回看。真实服务不可用/超出 120 秒执行上限 → 明确失败，已有消息保留，刷新不重复追加回复。"
+      ],
+      "technicalChecks": [
+        "实际验收输入：浏览器上传IT和差旅文档，刷新入库作业，检查章节/切片/QA；失败替换保留旧版；停用再问并回看历史；同节冲突展开一个来源两段原文，跨节冲突显示实际来源；复用本任务相关真实问法各两次。",
+        "离线检查可以独立执行，但真实业务验收不以假模型替代；仅编排器维护执行状态。",
+        "配置门禁：地域/端点/认证字段/供应商限制及预算核实并授权后才真实调用；每类新增真实问法完整运行两次，核对语义、来源及Trace；假模型先覆盖路由反例、停止和上限。",
+        "界面验收门禁：Tester用真实浏览器对照确认原型与ui-style，在1440×900、1024×768、390×844逐页截图并检查滚动、键盘/中文输入、来源折叠和刷新；浏览器不可用则记录BLOCKED，不能凭源码或构建通过。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "六、本地组织与运行"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-004 本轮模拟与真实通用回复的边界"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-002 知识维护（沿用编号）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "三、数据与类型"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "结构化输出契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "动效与交互细节"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与状态"
+        },
+        {
+          "path": "docs/prototypes/index.html",
+          "section": "function render()"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/fastapi-backend/tech-stack.md",
+        "specification/fastapi-backend/api-design.md",
+        "specification/fastapi-backend/error-handling.md",
+        "specification/fastapi-backend/external-services.md",
+        "specification/clean-architecture/principles.md",
+        "specification/clean-architecture/examples/fastapi.md",
+        "specification/langgraph-agent/tech-stack.md",
+        "specification/langgraph-agent/orchestration.md",
+        "specification/langgraph-agent/graph-review.md",
+        "specification/langgraph-agent/testing.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "backend/src/",
+        "backend/.env.example",
+        "pyproject.toml",
+        "uv.lock",
+        "frontend/",
+        "backend/tests/test_t006.py",
+        "docs/acceptance/T-006.md",
+        "frontend/tests/t006/"
+      ],
+      "dependencies": [
+        "T-005"
+      ],
+      "priority": 6,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": ".venv/bin/python -m pytest backend/tests/test_t006.py --timeout=120",
+          "cwd": ".",
+          "expected": "退出码0；本任务所有列明AC对应操作和technicalChecks编号均有断言，使用隔离真实SQLite；真实模型用例缺配置必须阻塞而非跳过后宣称验收通过。"
+        },
+        {
+          "command": "../.venv/bin/lint-imports --config ../pyproject.toml",
+          "cwd": "backend",
+          "expected": "退出码0，领域无框架/数据库/agents/config依赖"
+        },
+        {
+          "command": "npm test -- --run tests/t006",
+          "cwd": "frontend",
+          "expected": "退出码0，本任务交互、路由、失败与刷新用例通过"
+        },
+        {
+          "command": "npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0；另按界面门禁在方案指定8099/5199运行真实浏览器，保存截图、步骤和复核结果；构建不代表视觉通过"
+        }
+      ],
+      "externalServices": [
+        "百炼对话",
+        "百炼向量",
+        "百炼重排"
+      ],
+      "status": "pending",
+      "retry_count": 0,
+      "notes": "",
+      "test_doc_status": "pending",
+      "acceptance_coverage": {
+        "scope": "full_browser_closure",
+        "method": "在前置后端证据上执行本任务acceptanceCriteria的完整浏览器用户动作；复核本任务负责的界面与持久结果，不以接口证据代替视觉验收。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[project]
+name = "it-helpdesk"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "pydantic-settings", "sqlalchemy[asyncio]", "aiosqlite", "httpx", "bcrypt", "python-multipart", "langgraph", "pytest", "pytest-asyncio", "pytest-timeout", "import-linter", "ruff", "mypy"]
+[tool.pytest.ini_options]
+pythonpath = ["backend", "backend/tests"]
+asyncio_mode = "auto"
+[tool.ruff]
+src = ["backend/src", "backend/tests"]
+[tool.mypy]
+files = ["backend/src", "backend/tests"]
+[tool.importlinter]
+root_package = "src"
+[[tool.importlinter.contracts]]
+name = "Domain depends inward"
+type = "forbidden"
+source_modules = ["src.modules"]
+forbidden_modules = ["src.api", "src.db", "src.repositories", "src.agents", "src.core"]
