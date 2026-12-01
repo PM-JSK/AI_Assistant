@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-004",
+    "task_id": "T-005",
     "status": "passed",
-    "user_confirmation": "确认，继续"
+    "user_confirmation": "mvp版本当前的功能和界面交互已经够了，下个版本再做界面优化和完善整体功能。继续"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -540,7 +540,7 @@
       ],
       "status": "passed",
       "retry_count": 0,
-      "notes": "Tester/root/test_design_t004已提交docs/tests/T-004.md与backend/tests/test_t004.py，18离线通过，真实R01-R03未执行，无付费；待用户确认输入/故障注入和真实延迟代理步骤。\n用户确认，Developer/root/implement_t004实际派发；真实开发新增<=0.10，原账本复用。\nDeveloper审查已有实现满足后端职责，无业务改动；18passed/lint/compile通过。真实R01-R03待独立验收，无新增费用。\n独立TesterPASS后端：18离线、真实停用/不可达/120秒扣留截止各2轮，指纹一致无业务改动。累计0.6782788含冻结，余2.3217212。报告test-T-004.md，等待用户任务确认。无业务修复不新增经验；验收脚本竞争假设修正仅记事实。\n用户确认：确认，继续。",
+      "notes": "Tester/root/test_design_t004已提交docs/tests/T-004.md与backend/tests/test_t004.py，18离线通过，真实R01-R03未执行，无付费；待用户确认输入/故障注入和真实延迟代理步骤。\n用户确认，Developer/root/implement_t004实际派发；真实开发新增<=0.10，原账本复用。\nDeveloper审查已有实现满足后端职责，无业务改动；18passed/lint/compile通过。真实R01-R03待独立验收，无新增费用。\n独立TesterPASS后端：18离线、真实停用/不可达/120秒扣留截止各2轮，指纹一致无业务改动。累计0.6782788含冻结，余2.3217212。报告test-T-004.md，等待用户任务确认。无业务修复不新增经验；验收脚本竞争假设修正仅记事实。\n用户确认：确认，继续。\n本地存档e490176，codex/main，无远程推送。",
       "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
@@ -672,10 +672,10 @@
         }
       ],
       "externalServices": [],
-      "status": "pending",
-      "retry_count": 0,
-      "notes": "",
-      "test_doc_status": "pending",
+      "status": "passed",
+      "retry_count": 1,
+      "notes": "Tester/root/test_design_t005已提交docs/tests/T-005.md、backend/tests/test_t005.py、frontend/tests/t005/navigation.test.ts和README。后端1passed，前端框架/实现未有，浏览器未验。Developer唯一配置package/Vite，Vitest+Playwright URL黑盒测试。窄屏按钮按ui-style统一列表，原型已同步。待用户确认自拟输入和故障场景。\n用户确认后Developer/root/implement_t005已实际派发，唯一前端/package写入。\nDeveloper前端交付，build/lint通过、Chrome环境原黑盒1passed及后端1passed；三尺寸模拟截图，真实闭环/故障/IME待Tester。Vite52999:5199、模拟API51630:8099可复用，无新增费用。\n首次Tester FAIL B06/AC028：失败终态active_job=null/user.job_id=null，刷新无失败原因；复现t005-ac028-failed-recovery.test.ts已失败。真实两遍问答通过，累计0.693476；OS IME/登录截图/动态滚动未验。报告test-T-005.md。\n修复store读取时Job.payload反向关联用户DTO，保持schema/去重；Tester修测试fixture并新增真实SQLite重启断言，后端2pass前端2pass；交完整复验，重启模拟API载新代码。\n正式复验BLOCKED仅真实系统IME人工验证：旧失败关联已真实SQLite/重启/浏览器关闭；20后端2前端通过，三尺寸/滚动/切页通过，真实R01证据有效，无未解决程序FAIL。待用户系统输入法选字不发送/500ms首Enter/ShiftEnter验证。模拟预览5199/API64278:8099，无自动付费，累计0.693476。\n用户接受当前界面MVP并将优化留下一版；Tester受限PASS，真人OSIME未验下版复核，其余20后端2前端/浏览器真实通过。用户选择本版补齐T006知识管理闭环。",
+      "test_doc_status": "confirmed",
       "additional_source_features": [
         "F-003",
         "F-004"
@@ -683,7 +683,8 @@
       "acceptance_coverage": {
         "scope": "full_browser_closure",
         "method": "在前置后端证据上执行本任务acceptanceCriteria的完整浏览器用户动作；复核本任务负责的界面与持久结果，不以接口证据代替视觉验收。"
-      }
+      },
+      "test_doc_confirmation": "用户回复：确认（T005前端测试方案及故障场景）"
     },
     {
       "id": "T-006",

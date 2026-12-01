@@ -85,8 +85,14 @@ class Store:
             if not obj or (hasattr(obj,'account_id') and obj.account_id!=account):raise ServiceError(404,'记录不存在')
             if kind=='task':
                 messages=(await s.scalars(select(MessageRow).where(MessageRow.task_id==identity).order_by(MessageRow.sequence))).all()
-                jobs=(await s.scalars(select(JobRow).where(JobRow.account_id==account,JobRow.status.in_(['queued','running'])))).all()
-                return {'task':row(obj),'messages':[row(m) for m in messages],'active_job':next((row(j) for j in jobs if j.payload.get('task_id')==identity),None)}
+                jobs=(await s.scalars(select(JobRow).where(JobRow.account_id==account,JobRow.kind=='reply'))).all()
+                task_jobs=[j for j in jobs if j.payload.get('task_id')==identity]
+                # User messages predate this projection and have no stored job_id.
+                # Resolve from the durable job payload; keep the DB column unique
+                # for assistant-result deduplication, including historical jobs.
+                by_message={j.payload.get('message_id'):j.id for j in task_jobs}
+                message_rows=[dict(row(m),job_id=by_message.get(m.id,m.job_id)) if m.role=='user' else row(m) for m in messages]
+                return {'task':row(obj),'messages':message_rows,'active_job':next((row(j) for j in task_jobs if j.status in ('queued','running')),None)}
             if kind=='message':return row(obj)
             if kind=='job':return row(obj)
             versions=(await s.scalars(select(DocumentVersionRow).where(DocumentVersionRow.document_id==identity))).all()
