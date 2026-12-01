@@ -41,3 +41,9 @@
 ## 候选长度与原文定位必须显式约束
 关键词：结构输出、空QA、冲突位置。适用本项目judge。
 无QA时模型返回长度1的qa_use，另有QA未关联原节及位置越界。使用实际候选数约束数组长度，提供QA原节索引与程序计算的原文区间参考，严格校验保持。结构参考不能代替语义依据判断。T003最终六冲突组合各两次通过；证据.sdd/test-reports/test-T-003-final.md。
+
+## 持久失败状态需关联与可读映射
+适用：作业恢复、前端错误展示。可空用户消息job_id及active_job不足以恢复终态；从持久Job.payload关联已有DTO，保持回复唯一约束。机器错误码在展示层统一映射，覆盖刷新路径。T005真实SQLite重启/浏览器复验与T006截止中文复验通过；证据test-T-005.md、test-T-006.md（.sdd/test-reports）。
+
+## 标注结构反馈必须限定安全字段
+适用：Pydantic模型输出校验。qa_pairs超过既有5组限制，需明确上限并反馈具体约束；loc可能含模型生成的正文，必须只保留schema字段及整数索引，其他占位。ctx仅白名单数值约束。独立2脱敏测试通过，22回归通过；来源knowledge-import-independent.md及test_annotation_feedback.py。

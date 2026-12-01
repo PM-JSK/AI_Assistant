@@ -10,7 +10,13 @@ client.interceptors.response.use(r=>r,e=>{
  return Promise.reject(new Error(e.response?.data?.error || '连接失败，请重试'))
 })
 async function read<T>(path:string):Promise<T>{return (await client.get(path)).data.data}
+export interface KnowledgeDocument {id:string;filename:string;enabled:boolean;active_version_id:string|null}
+export interface KnowledgeDetail extends KnowledgeDocument {active_version:{id:string;content:string;status:string;error:string|null}|null;latest_attempt:{id:string;status:string;error:string|null}|null;sections:{id:string;title:string;path:string;content:string}[];chunks:{id:string;section_id:string;content:string}[];qa_pairs:{id:string;section_id:string;question:string;answer:string}[]}
 export const api={
+ documents:()=>read<{items:KnowledgeDocument[]}>('/documents'),
+ document:(id:string)=>read<KnowledgeDetail>('/documents/'+encodeURIComponent(id)),
+ upload:async(file:File,key:string)=>{const body=new FormData();body.append('file',file);return (await client.post('/documents',body,{headers:{'X-Request-ID':key}})).data.data as {document_id:string;job_id:string}},
+ enabled:async(id:string,enabled:boolean)=>client.patch('/documents/'+encodeURIComponent(id)+'/enabled',{enabled},{headers:{'X-Request-ID':crypto.randomUUID()}}),
  current:()=>read<{account_id:string}>('/sessions/current'),
  login:async(username:string,password:string)=>(await client.post('/sessions',{username,password})).data.data as {account_id:string},
  logout:()=>client.delete('/sessions/current'),

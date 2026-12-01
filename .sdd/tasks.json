@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-005",
+    "task_id": "T-006",
     "status": "passed",
-    "user_confirmation": "mvp版本当前的功能和界面交互已经够了，下个版本再做界面优化和完善整体功能。继续"
+    "user_confirmation": "确认"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -674,7 +674,7 @@
       "externalServices": [],
       "status": "passed",
       "retry_count": 1,
-      "notes": "Tester/root/test_design_t005已提交docs/tests/T-005.md、backend/tests/test_t005.py、frontend/tests/t005/navigation.test.ts和README。后端1passed，前端框架/实现未有，浏览器未验。Developer唯一配置package/Vite，Vitest+Playwright URL黑盒测试。窄屏按钮按ui-style统一列表，原型已同步。待用户确认自拟输入和故障场景。\n用户确认后Developer/root/implement_t005已实际派发，唯一前端/package写入。\nDeveloper前端交付，build/lint通过、Chrome环境原黑盒1passed及后端1passed；三尺寸模拟截图，真实闭环/故障/IME待Tester。Vite52999:5199、模拟API51630:8099可复用，无新增费用。\n首次Tester FAIL B06/AC028：失败终态active_job=null/user.job_id=null，刷新无失败原因；复现t005-ac028-failed-recovery.test.ts已失败。真实两遍问答通过，累计0.693476；OS IME/登录截图/动态滚动未验。报告test-T-005.md。\n修复store读取时Job.payload反向关联用户DTO，保持schema/去重；Tester修测试fixture并新增真实SQLite重启断言，后端2pass前端2pass；交完整复验，重启模拟API载新代码。\n正式复验BLOCKED仅真实系统IME人工验证：旧失败关联已真实SQLite/重启/浏览器关闭；20后端2前端通过，三尺寸/滚动/切页通过，真实R01证据有效，无未解决程序FAIL。待用户系统输入法选字不发送/500ms首Enter/ShiftEnter验证。模拟预览5199/API64278:8099，无自动付费，累计0.693476。\n用户接受当前界面MVP并将优化留下一版；Tester受限PASS，真人OSIME未验下版复核，其余20后端2前端/浏览器真实通过。用户选择本版补齐T006知识管理闭环。",
+      "notes": "Tester/root/test_design_t005已提交docs/tests/T-005.md、backend/tests/test_t005.py、frontend/tests/t005/navigation.test.ts和README。后端1passed，前端框架/实现未有，浏览器未验。Developer唯一配置package/Vite，Vitest+Playwright URL黑盒测试。窄屏按钮按ui-style统一列表，原型已同步。待用户确认自拟输入和故障场景。\n用户确认后Developer/root/implement_t005已实际派发，唯一前端/package写入。\nDeveloper前端交付，build/lint通过、Chrome环境原黑盒1passed及后端1passed；三尺寸模拟截图，真实闭环/故障/IME待Tester。Vite52999:5199、模拟API51630:8099可复用，无新增费用。\n首次Tester FAIL B06/AC028：失败终态active_job=null/user.job_id=null，刷新无失败原因；复现t005-ac028-failed-recovery.test.ts已失败。真实两遍问答通过，累计0.693476；OS IME/登录截图/动态滚动未验。报告test-T-005.md。\n修复store读取时Job.payload反向关联用户DTO，保持schema/去重；Tester修测试fixture并新增真实SQLite重启断言，后端2pass前端2pass；交完整复验，重启模拟API载新代码。\n正式复验BLOCKED仅真实系统IME人工验证：旧失败关联已真实SQLite/重启/浏览器关闭；20后端2前端通过，三尺寸/滚动/切页通过，真实R01证据有效，无未解决程序FAIL。待用户系统输入法选字不发送/500ms首Enter/ShiftEnter验证。模拟预览5199/API64278:8099，无自动付费，累计0.693476。\n用户接受当前界面MVP并将优化留下一版；Tester受限PASS，真人OSIME未验下版复核，其余20后端2前端/浏览器真实通过。用户选择本版补齐T006知识管理闭环。\n存档0a917c9，codex/main；用户后续真实预览切换新增脚本/说明/演示资料尚未独立验收未入此提交，累计0.6980925。",
       "test_doc_status": "confirmed",
       "additional_source_features": [
         "F-003",
@@ -776,7 +776,10 @@
         "frontend/",
         "backend/tests/test_t006.py",
         "docs/acceptance/T-006.md",
-        "frontend/tests/t006/"
+        "frontend/tests/t006/",
+        "backend/scripts/serve_preview.py",
+        "backend/PREVIEW.md",
+        "backend/demo/preview-demo.md"
       ],
       "dependencies": [
         "T-005"
@@ -810,14 +813,15 @@
         "百炼向量",
         "百炼重排"
       ],
-      "status": "pending",
-      "retry_count": 0,
-      "notes": "",
-      "test_doc_status": "pending",
+      "status": "passed",
+      "retry_count": 1,
+      "notes": "Tester/root/test_design_t006完成docs/tests/T-006.md、backend/tests/test_t006.py、frontend/tests/t006/knowledge.test.ts；后端33pass，前端5收集2pass3预期未实现失败；API全拦截无真实修改/付费。真实R01-R10未验，待用户确认虚构测试资料和输入。\n用户新增截图参考，知识库原型/风格局部更新为卡片网格与目录正文，设计Draft待合并确认；Tester核对原型并同步UI测试，未开始业务开发。\n用户要求搜索整行，原型三尺寸宽度通过；用户授权knowledge_docs导入，10/10active启用166节hash独立核对通过，共11含演示。annotate QA上限错误反馈最小修复，未知字段脱敏失败后独立2测试通过，24回归通过。累计0.8517655，cap2.50；真实UI仍未实现，不称T006通过。\n用户确认继续按修订知识库设计及T006测试实施。\nDeveloper/root/implement_t006已实际派发，用户真实11份资料只读保护，变更测试隔离数据。\nDeveloper完成KnowledgePage真实卡片/全宽搜索/目录Markdown/上传替换启停/作业恢复/来源跳转；33后端5前端模拟通过，build/lint/import通过，真实11卡片三尺寸只读检查。完整R01-R10待Tester，新增费用0。\n首次验收FAIL仅AC036错误展示DEADLINE无中文说明；其余真实矩阵/六冲突/资料管理完成。复现error-message.test.ts失败；累计0.937688。修复后仅错误映射与刷新复验，报告test-T-006.md。\n统一errorMessage中文展示修复，T006+失败恢复7passed，build/lint通过，无付费；交定向复验。\n独立定向PASS关闭AC036：T0066pass+T005失败恢复1pass，构建通过；真实前轮矩阵有效。累计0.937688元，余2.062312。非阻塞CamelCase入库原因保留原码但外层失败中文已说明。等待用户最终任务确认。\n用户确认T006：确认，允许最终存档。",
+      "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "full_browser_closure",
         "method": "在前置后端证据上执行本任务acceptanceCriteria的完整浏览器用户动作；复核本任务负责的界面与持久结果，不以接口证据代替视觉验收。"
-      }
+      },
+      "test_doc_confirmation": "用户在截图设计、整行搜索与真实资料导入后回复：好的，继续"
     }
   ]
 }
