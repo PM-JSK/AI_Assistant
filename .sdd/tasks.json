@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-003",
+    "task_id": "T-004",
     "status": "passed",
-    "user_confirmation": "该问题额外增加一次验收，本次需要完成修改并验收，然后开始后续的步骤"
+    "user_confirmation": "确认，继续"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -420,7 +420,7 @@
       ],
       "status": "passed",
       "retry_count": 2,
-      "notes": "Tester /root/test_design_t003 已完成docs/tests/T-003.md与backend/tests/test_t003.py，42例先行40通过2失败：第一问题完成后总截止导致部分答复丢失。非正式验收FAIL，不计retry。真实未调用。等待用户确认自拟矩阵。\n用户确认测试；Developer /root/implement_t003 已实际派发。开发新增预算<=0.20CNY，原账本保留。\nDeveloper完成graph/completion/runner部分结果检查点及截止来源重验；T00342passed，全回归94passed，lint/compile通过。真实未调用，交Tester。\n首次独立验收含FAIL：同节500/800冲突两次INVALID_OUTPUT无来源/证据；写诗追问风格不符知识库边界，按已有范围修。94离线通过；真实IT/非IT/天气通过，其余待验。累计0.1992887。报告test-T-003.md。\n修复冲突qa_use错误/位置越界，程序区间参考保留校验；写诗boundary修复。94回归+最后T00342通过，真实自验冲突/写诗/天气各2次通过。累计0.2209972含冻结，交独立复验。\n第二次独立FAIL达到max_retries2：同节无QA冲突两次INVALID_OUTPUT无来源/片段；写诗/同节有QA通过，94离线通过。停止付费与派发待用户决定，累计0.2341709余2.7658291。报告test-T-003-reverify.md。\n用户仅额外授权1次验收，上限2→3；明确冲突必须给两处具体资料定位，验收通过后授权继续后续步骤。\n额外一次验收前Developer完成充分自验：无QA数组长度/QA原节映射/混合请求修复，94离线及六冲突各2次、其他真实矩阵完成。累计0.4638486含冻结。交接docs/acceptance/T-003.md，进入最后独立验收（retry2/max3）。\n最后独立验收PASS：94测试，R01-R08全部真实矩阵48条含自然超时和定向复核；六冲突/五事件各2次。累计0.6138279余2.3861721。按用户已授权验收后继续，存档并进入T004。",
+      "notes": "Tester /root/test_design_t003 已完成docs/tests/T-003.md与backend/tests/test_t003.py，42例先行40通过2失败：第一问题完成后总截止导致部分答复丢失。非正式验收FAIL，不计retry。真实未调用。等待用户确认自拟矩阵。\n用户确认测试；Developer /root/implement_t003 已实际派发。开发新增预算<=0.20CNY，原账本保留。\nDeveloper完成graph/completion/runner部分结果检查点及截止来源重验；T00342passed，全回归94passed，lint/compile通过。真实未调用，交Tester。\n首次独立验收含FAIL：同节500/800冲突两次INVALID_OUTPUT无来源/证据；写诗追问风格不符知识库边界，按已有范围修。94离线通过；真实IT/非IT/天气通过，其余待验。累计0.1992887。报告test-T-003.md。\n修复冲突qa_use错误/位置越界，程序区间参考保留校验；写诗boundary修复。94回归+最后T00342通过，真实自验冲突/写诗/天气各2次通过。累计0.2209972含冻结，交独立复验。\n第二次独立FAIL达到max_retries2：同节无QA冲突两次INVALID_OUTPUT无来源/片段；写诗/同节有QA通过，94离线通过。停止付费与派发待用户决定，累计0.2341709余2.7658291。报告test-T-003-reverify.md。\n用户仅额外授权1次验收，上限2→3；明确冲突必须给两处具体资料定位，验收通过后授权继续后续步骤。\n额外一次验收前Developer完成充分自验：无QA数组长度/QA原节映射/混合请求修复，94离线及六冲突各2次、其他真实矩阵完成。累计0.4638486含冻结。交接docs/acceptance/T-003.md，进入最后独立验收（retry2/max3）。\n最后独立验收PASS：94测试，R01-R08全部真实矩阵48条含自然超时和定向复核；六冲突/五事件各2次。累计0.6138279余2.3861721。按用户已授权验收后继续，存档并进入T004。\n本地存档540259b，codex/main，无推送。",
       "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
@@ -538,10 +538,10 @@
         "百炼向量",
         "百炼重排"
       ],
-      "status": "pending",
+      "status": "passed",
       "retry_count": 0,
-      "notes": "",
-      "test_doc_status": "pending",
+      "notes": "Tester/root/test_design_t004已提交docs/tests/T-004.md与backend/tests/test_t004.py，18离线通过，真实R01-R03未执行，无付费；待用户确认输入/故障注入和真实延迟代理步骤。\n用户确认，Developer/root/implement_t004实际派发；真实开发新增<=0.10，原账本复用。\nDeveloper审查已有实现满足后端职责，无业务改动；18passed/lint/compile通过。真实R01-R03待独立验收，无新增费用。\n独立TesterPASS后端：18离线、真实停用/不可达/120秒扣留截止各2轮，指纹一致无业务改动。累计0.6782788含冻结，余2.3217212。报告test-T-004.md，等待用户任务确认。无业务修复不新增经验；验收脚本竞争假设修正仅记事实。\n用户确认：确认，继续。",
+      "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
         "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
@@ -550,7 +550,8 @@
           "login_tasks_history_navigation": "T-005"
         },
         "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
-      }
+      },
+      "test_doc_confirmation": "用户回复：确认（T004测试方案及故障注入/延迟代理）"
     },
     {
       "id": "T-005",
