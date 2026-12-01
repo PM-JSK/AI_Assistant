@@ -1,4 +1,4 @@
-import asyncio, hashlib, json, unicodedata
+import asyncio, hashlib, json
 from datetime import timedelta
 from uuid import uuid4
 from sqlalchemy import select, func
@@ -62,7 +62,7 @@ class Store:
                 await add('job',JobRow(id=job_id,account_id=account,kind='reply',payload={'task_id':task_id,'message_id':message_id},created_at=timestamp,deadline=(now+timedelta(seconds=self.settings.chat_job_timeout)).isoformat()))
                 result={'task_id':task_id,'message_id':message_id,'job_id':job_id}
             elif operation=='upload':
-                name=unicodedata.normalize('NFC',payload['filename']).casefold()
+                name=payload['filename'].strip()
                 document=await s.scalar(select(DocumentRow).where(DocumentRow.filename==name))
                 if document is None: document=DocumentRow(id=uid(),filename=name);s.add(document);await s.flush()
                 pending=await s.scalar(select(DocumentVersionRow).where(DocumentVersionRow.document_id==document.id,DocumentVersionRow.status=='staging'))

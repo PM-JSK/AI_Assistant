@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-001",
+    "task_id": "T-002",
     "status": "passed",
-    "user_confirmation": "已确认，继续吧，进入T-002"
+    "user_confirmation": "确认"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -196,7 +196,7 @@
       ],
       "status": "passed",
       "retry_count": 1,
-      "notes": "测试助手 /root/test_design_t001 已提交 docs/tests/T-001.md、backend/tests/test_t001.py、backend/tests/fakes.py；AST 语法通过，未运行 pytest 或真实调用。逐任务模式等待用户确认测试文档；北京3CNY已授权，凭据与端点仍待配置。\n2026-11-29：测试文档已获用户确认；用户已配置私有凭据，三个真实接口最小连通检查通过。先前待配置说明已解决。Developer /root/implement_t001 已实际运行，负责本任务实现；连通预留0.10 CNY，开发调用上限0.50 CNY，总预算3 CNY不变。\n原 Developer 上下文不足已停止，留有四个契约文件及 compileall 通过；业务尚未完成，恢复 pending 供新实例续接，不计验收失败。\n新 Developer /root/implement_t001_resume 已实际派发接续，预算不变；原实例已停止写入。\n2026-11-30 Developer整合：29测试通过，真实VPN修复后两次通过，差旅修复前两次通过。开发估算0.0144165CNY，加连通预留共0.1144165，待独立Tester复验最终版本。\n独立Tester首次FAIL：真实AC003/027/032通过及29测试通过；format_retry=0仍调用2次，新增test_t001_config_regression.py复现；固定timeout/history/budget待统一。累计估算0.1228289CNY。报告.sdd/test-reports/test-T-001.md。\n配置修复自验30passed、lint/compile通过，无新增付费，交Tester复验。\n2026-11-30独立复验PASS（仅后端）：30passed，配置0/1/8历史与7秒超时生效，真实IT/差旅各2次通过。累计含预留0.1316753CNY，余2.8683247。已沉淀配置执行端经验；检索改写根因推广证据暂不新增。等待用户逐任务确认，尚未存档或启动T002。\n用户确认：已确认，继续吧，进入T-002。",
+      "notes": "测试助手 /root/test_design_t001 已提交 docs/tests/T-001.md、backend/tests/test_t001.py、backend/tests/fakes.py；AST 语法通过，未运行 pytest 或真实调用。逐任务模式等待用户确认测试文档；北京3CNY已授权，凭据与端点仍待配置。\n2026-11-29：测试文档已获用户确认；用户已配置私有凭据，三个真实接口最小连通检查通过。先前待配置说明已解决。Developer /root/implement_t001 已实际运行，负责本任务实现；连通预留0.10 CNY，开发调用上限0.50 CNY，总预算3 CNY不变。\n原 Developer 上下文不足已停止，留有四个契约文件及 compileall 通过；业务尚未完成，恢复 pending 供新实例续接，不计验收失败。\n新 Developer /root/implement_t001_resume 已实际派发接续，预算不变；原实例已停止写入。\n2026-11-30 Developer整合：29测试通过，真实VPN修复后两次通过，差旅修复前两次通过。开发估算0.0144165CNY，加连通预留共0.1144165，待独立Tester复验最终版本。\n独立Tester首次FAIL：真实AC003/027/032通过及29测试通过；format_retry=0仍调用2次，新增test_t001_config_regression.py复现；固定timeout/history/budget待统一。累计估算0.1228289CNY。报告.sdd/test-reports/test-T-001.md。\n配置修复自验30passed、lint/compile通过，无新增付费，交Tester复验。\n2026-11-30独立复验PASS（仅后端）：30passed，配置0/1/8历史与7秒超时生效，真实IT/差旅各2次通过。累计含预留0.1316753CNY，余2.8683247。已沉淀配置执行端经验；检索改写根因推广证据暂不新增。等待用户逐任务确认，尚未存档或启动T002。\n用户确认：已确认，继续吧，进入T-002。\n本地存档50da7c7，独立项目仓库分支codex/main，55个本任务代码/测试/手册/状态文件，无remote。",
       "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
@@ -302,10 +302,10 @@
         "百炼向量",
         "百炼重排"
       ],
-      "status": "pending",
+      "status": "passed",
       "retry_count": 0,
-      "notes": "",
-      "test_doc_status": "pending",
+      "notes": "测试助手/root/test_design_t002已提交docs/tests/T-002.md与backend/tests/test_t002.py，AST通过，先行离线12通过2失败（截止Job失败但latest_attempt仍staging），不是正式验收FAIL，不计retry。无付费；待用户确认测试文档及大小/空白/文件名边界。\n2026-12-01测试边界确认并更新，Developer /root/implement_t002 已实际派发；开发新增额度<=0.30CNY，复用原账本。\nDeveloper交付三个业务文件，自验47passed，切片最后改动后T00217passed；M1/M2/R1交Tester完整验证，真实新增费用0。\n2026-12-01 Tester待用户判断（非FAIL，retry不增）：50测试通过，真实500→600→停用→再启用各2次正确，历史保留。标注similar_questions增无依据单晚/每天/超额报销条件，待用户意见；VPN真实回归与M2真实QA尚未闭环。累计估算含预留0.1451499CNY，余2.8548501。报告.sdd/test-reports/test-T-002.md。\n用户确认：按此修复，继续。仅允许相似问法改写已有条件，不新增周期/超额报销情景；待用户判断不计失败次数。\n标注提示修复完成，50测试通过，compile/lint通过，无新增真实费用；交Tester语义复验。\n真实语义复验仍待判断：酒店/报销隐含条件仍出现，沿用户原授权继续保守校验修复，不增retry；累计0.1502432。\n改为省略可选similar_questions保留标准QA；开发50回归及真实两次通过，累计0.1552219。\n独立最终复验PASS（后端），52测试通过；8次真实入库标准QA有据、similar_questions统一省略；替换/停用/再启用及VPN真实通过，M1/M2闭环。初次检索依赖失败保留、定向复验通过。累计含预留0.1796026，余2.8203974，未结算embedding预留0.000031保留。报告.sdd/test-reports/test-T-002-final.md。经验已沉淀可选扩展省略及截止关联封口，等待用户确认后存档。\n用户确认T-002：确认。",
+      "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
         "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
@@ -314,7 +314,8 @@
           "login_tasks_history_navigation": "T-005"
         },
         "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
-      }
+      },
+      "test_doc_confirmation": "2026-12-01 用户回复：确认（含5MB=5242880字节、纯空白拒绝、文件名去首尾空格并区分大小写）"
     },
     {
       "id": "T-003",

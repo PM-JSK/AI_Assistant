@@ -7,12 +7,48 @@ from src.db.models import *
 from src.repositories.store import uid,row
 from src.agents.dependencies import RunLimits
 from src.workers.annotate import annotate
+def markdown_chunks(text, max_chars):
+    """Keep fenced blocks and lists intact; repeat table headers per row."""
+    lines=text.splitlines();blocks=[];i=0
+    while i<len(lines):
+        if not lines[i].strip():i+=1;continue
+        start=i; fence=re.match(r'^ {0,3}(`{3,}|~{3,})',lines[i])
+        if fence:
+            marker=fence.group(1);i+=1
+            while i<len(lines):
+                closing=re.match(r'^ {0,3}'+re.escape(marker[0])+r'{'+str(len(marker))+r',}\s*$',lines[i])
+                i+=1
+                if closing:break
+        elif i+1<len(lines) and '|' in lines[i] and re.fullmatch(r'[ |:\-]+',lines[i+1]) and '-' in lines[i+1]:
+            header=lines[i:i+2];i+=2
+            while i<len(lines) and '|' in lines[i] and lines[i].strip():
+                blocks.append('\n'.join(header+[lines[i]]));i+=1
+            if i==start+2:blocks.append('\n'.join(header))
+            continue
+        else:
+            i+=1
+            while i<len(lines) and lines[i].strip() and not re.match(r'^ {0,3}(`{3,}|~{3,})',lines[i]):
+                if i+1<len(lines) and '|' in lines[i] and re.fullmatch(r'[ |:\-]+',lines[i+1]) and '-' in lines[i+1]:break
+                i+=1
+        blocks.append('\n'.join(lines[start:i]))
+    chunks=[]
+    for block in blocks:
+        if chunks and len(chunks[-1])+len(block)+2<=max_chars:chunks[-1]+='\n\n'+block
+        else:chunks.append(block)
+    return chunks
+
 class Worker:
     def __init__(self,runtime):self.rt=runtime;self.lock=asyncio.Lock()
     async def expire_due(self):
-        async with self.rt.session_factory() as s,s.begin():
-            r=await s.execute(update(JobRow).where(JobRow.status.in_(['queued','running']),JobRow.deadline<=self.rt.clock.now().isoformat()).values(status='failed',error='DEADLINE'))
-            return r.rowcount
+        async with self.rt.store.lock,self.rt.session_factory() as s,s.begin():
+            jobs=(await s.scalars(select(JobRow).where(JobRow.status.in_(['queued','running']),JobRow.deadline<=self.rt.clock.now().isoformat()))).all()
+            for job in jobs:
+                job.status='failed';job.error='DEADLINE'
+                if job.kind=='ingest':
+                    version=await s.get(DocumentVersionRow,job.payload['version_id'])
+                    if version and version.status=='staging':
+                        version.status='failed';version.error='DEADLINE'
+            return len(jobs)
     async def run_once(self,*,job_id=None):
         async with self.lock:
             await self.expire_due()
@@ -34,7 +70,9 @@ class Worker:
                     job=await s.get(JobRow,data['id'])
                     if job.status=='running':job.status='failed';job.error=type(exc).__name__
                     if data['kind']=='ingest':
-                        version=await s.get(DocumentVersionRow,data['payload']['version_id']);version.status='failed';version.error=type(exc).__name__
+                        version=await s.get(DocumentVersionRow,data['payload']['version_id'])
+                        if version.status=='staging':version.status='failed';version.error=type(exc).__name__
+            await self.expire_due()
             return data['id']
     def deps(self,job):
         retrieval=replace(self.rt.retrieval_dependencies,run_id=job['id'],deadline=datetime.fromisoformat(job['deadline']))
@@ -64,10 +102,13 @@ class Worker:
         async with self.rt.session_factory() as s:
             version=await s.get(DocumentVersionRow,job['payload']['version_id']);content=version.content
             doc=await s.get(DocumentRow,version.document_id);filename=doc.filename
-        sections=[];title=filename;lines=[];fenced=False
+        sections=[];title=filename;lines=[];fence=None
         for line in content.splitlines():
-            if line.startswith('```') or line.startswith('~~~'):fenced=not fenced
-            if not fenced and re.match(r'^#{1,6}\s+',line):
+            marker=re.match(r'^ {0,3}(`{3,}|~{3,})',line)
+            was_fenced=fence is not None
+            if fence is None and marker:fence=marker.group(1)
+            elif fence and re.fullmatch(r' {0,3}'+re.escape(fence[0])+r'{'+str(len(fence))+r',}\s*',line):fence=None
+            if not was_fenced and not marker and re.match(r'^#{1,6}\s+',line):
                 if lines:sections.append((title,'\n'.join(lines)))
                 title=re.sub(r'^#{1,6}\s+','',line);lines=[line]
             else:lines.append(line)
@@ -77,13 +118,7 @@ class Worker:
             external_calls+=1+deps.format_retry  # Reserve configured annotation attempts.
             if external_calls>self.rt.settings.ingest_max_external_calls:raise RuntimeError('CALL_LIMIT')
             annotation=await annotate({'content':text},deps)
-            paragraphs=[p for p in re.split(r'\n\s*\n',text) if p.strip()]
-            chunks=[]
-            for paragraph in paragraphs:
-                if chunks and len(chunks[-1])+len(paragraph)+2<=self.rt.settings.chunk_max_chars:
-                    chunks[-1]+='\n\n'+paragraph
-                else:
-                    chunks.append(paragraph)
+            chunks=markdown_chunks(text,self.rt.settings.chunk_max_chars)
             texts=chunks+[q.question for q in annotation.qa_pairs]
             vectors=[]
             batch_size=10
