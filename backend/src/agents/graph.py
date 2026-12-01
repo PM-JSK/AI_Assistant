@@ -8,8 +8,9 @@ from src.agents.nodes import understand, judge, generate
 from src.agents.nodes.common import result, selected
 from src.agents.tools.retrieve import retrieve as search
 from src.modules.task.ports import BudgetExhausted
+from src.agents.completion import assemble, invalidate
 
-async def run_reply(*, input: ReplyInput, deps, limits: RunLimits) -> ReplyResult:
+async def run_reply(*, input: ReplyInput, deps, limits: RunLimits, checkpoint=None) -> ReplyResult:
     class LimitedChat:
         call_limit=limits.max_external_calls
         manages_budget=getattr(deps.model,'manages_budget',False)
@@ -43,12 +44,17 @@ async def run_reply(*, input: ReplyInput, deps, limits: RunLimits) -> ReplyResul
             for p in j['conflict_spans']:
                 sec=s['retrieval']['sections'][p['section_index']]
                 evidence.append(dict(section_id=sec['section_id'],version_id=sec['version_id'],start=p['start'],end=p['end'],quote=sec['content'][p['start']:p['end']]))
-            text=j['comment']+'\n'+'\n'.join(e['quote'] for e in evidence)
+            text='资料存在冲突，无法据此确定唯一结论。\n'+j['comment']
+            for index,e in enumerate(evidence):
+                sec=next(sec for sec in sections if sec['section_id']==e['section_id'])
+                text+=f"\n依据{index+1}：{sec['path']}（原文位置[{e['start']},{e['end']})）\n{e['quote']}"
         return dict(current_result=result(s,route,text,sections,evidence,answered))
     async def collect(s):
         item=s['current_result']
-        if s.get('understanding') and s['understanding']['issues'][s['cursor']]['capability_notice']:
+        if item['route']!='boundary' and s.get('understanding') and s['understanding']['issues'][s['cursor']]['capability_notice']:
             item=dict(item,text='当前只能依据知识资料说明，不能执行或查询实时状态。\n'+item['text'])
+        if checkpoint is not None:
+            await checkpoint({k:s[k] for k in ('run_id','understanding','steps','events','failure')} | {'results':s['results']+[item]})
         return dict(results=[item],cursor=s['cursor']+1)
     async def failure(s):
         if s.get('current_result') and s['current_result']['route']=='conflict': return {}
@@ -59,11 +65,9 @@ async def run_reply(*, input: ReplyInput, deps, limits: RunLimits) -> ReplyResul
         checked=[]
         for item in items:
             if any(v['version_id'] not in current for v in item['sources']):
-                item={**item,'route':'unavailable','text':'知识已更新，请重新提问','sources':[],'conflict_evidence':[], 'trace':{**item['trace'],'route':'unavailable','answered':False,'used_section_ids':[],'conflict_evidence':[],'failure':dict(stage='finalize',code='VERSION_CHANGED',message='知识已更新')}}
+                item=invalidate(item)
             checked.append(item)
-        sources={ (v['version_id'],v['section_id']):v for i in checked for v in i['sources']}
-        trace=dict(run_id=s['run_id'],route=checked[0]['route'] if len(checked)==1 else 'multi',understanding=s.get('understanding'),issues=[i['trace'] for i in checked],partial=any(i['route']=='unavailable' for i in checked),events=s['events']+[event(s,'finalize','final')],warnings=[e['summary'] for e in s['events'] if e['type']=='warning'],failure=s.get('failure'))
-        return dict(reply=dict(text='\n\n'.join(i['text'] for i in checked),sources=list(sources.values()),conflict_evidence=[e for i in checked for e in i['conflict_evidence']],is_simulated=False,trace=trace))
+        return dict(reply=assemble(s,checked))
     def event(s,node,kind='route'): return dict(run_id=s['run_id'],step=s['steps'],node=node,type=kind,summary=node,data={})
     def wrap(name,fn):
         async def call(s):

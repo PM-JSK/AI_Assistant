@@ -43,12 +43,48 @@ class Worker:
         async with self.rt.store.lock,self.rt.session_factory() as s,s.begin():
             jobs=(await s.scalars(select(JobRow).where(JobRow.status.in_(['queued','running']),JobRow.deadline<=self.rt.clock.now().isoformat()))).all()
             for job in jobs:
-                job.status='failed';job.error='DEADLINE'
+                if job.kind=='reply' and job.payload.get('checkpoint'):
+                    await self.publish_deadline(s, job)
+                else:
+                    job.status='failed';job.error='DEADLINE'
                 if job.kind=='ingest':
                     version=await s.get(DocumentVersionRow,job.payload['version_id'])
                     if version and version.status=='staging':
                         version.status='failed';version.error='DEADLINE'
             return len(jobs)
+    async def publish_deadline(self, session, job):
+        from src.agents.completion import assemble, invalidate
+        from src.agents.nodes.common import result
+        state=job.payload['checkpoint']
+        items=list(state['results'])
+        failure=dict(stage='finalize',code='DEADLINE',message='DEADLINE')
+        for cursor in range(len(items),len(state['understanding']['issues'])):
+            items.append(result({**state,'cursor':cursor,'failure':failure},
+                                'unavailable','执行已截止，请稍后重试。'))
+        checked=[]
+        for item in items:
+            for source in item['sources']:
+                version=await session.get(DocumentVersionRow,source['version_id'])
+                doc=await session.get(DocumentRow,version.document_id) if version else None
+                if not doc or not doc.enabled or doc.active_version_id!=version.id or version.status!='active':
+                    item=invalidate(item);break
+            checked.append(item)
+        reply=assemble({**state,'failure':failure},checked)
+        current=await session.get(MessageRow,job.payload['message_id'])
+        seq=(await session.scalar(select(func.max(MessageRow.sequence)).where(MessageRow.task_id==current.task_id)))+1
+        message=MessageRow(id=uid(),task_id=current.task_id,role='assistant',sequence=seq,
+                          created_at=self.rt.clock.now().isoformat(),job_id=job.id,**reply)
+        session.add(message)
+        job.result={k:v for k,v in reply.items() if k!='trace'}|{'message_id':message.id}
+        job.status='succeeded'
+        job.error=None
+
+    async def checkpoint(self, job_id, state):
+        async with self.rt.store.lock,self.rt.session_factory() as s,s.begin():
+            job=await s.get(JobRow,job_id)
+            if job.status=='running' and self.rt.clock.now()<datetime.fromisoformat(job.deadline):
+                job.payload={**job.payload,'checkpoint':state}
+
     async def run_once(self,*,job_id=None):
         async with self.lock:
             await self.expire_due()
@@ -66,9 +102,12 @@ class Worker:
                     if data['kind']=='ingest':await self.ingest(data)
                     else:await self.reply(data)
             except Exception as exc:
-                async with self.rt.session_factory() as s,s.begin():
+                async with self.rt.store.lock,self.rt.session_factory() as s,s.begin():
                     job=await s.get(JobRow,data['id'])
-                    if job.status=='running':job.status='failed';job.error=type(exc).__name__
+                    if job.status=='running':
+                        if data['kind']=='reply' and job.payload.get('checkpoint') and (isinstance(exc,TimeoutError) or self.rt.clock.now()>=datetime.fromisoformat(job.deadline)):
+                            await self.publish_deadline(s,job)
+                        else:job.status='failed';job.error=type(exc).__name__
                     if data['kind']=='ingest':
                         version=await s.get(DocumentVersionRow,data['payload']['version_id'])
                         if version.status=='staging':version.status='failed';version.error=type(exc).__name__
@@ -84,7 +123,7 @@ class Worker:
             history=(await s.scalars(select(MessageRow).where(MessageRow.task_id==current.task_id,MessageRow.sequence<current.sequence).order_by(MessageRow.sequence.desc()).limit(self.rt.settings.history_message_limit))).all()
             input={'task_id':current.task_id,'current_message':row(current),'history':[row(x) for x in reversed(history)]}
         if self.rt.settings.reply_mode=='simulated':result={'text':'模拟回复：已收到消息。','sources':[],'conflict_evidence':[],'is_simulated':True,'trace':{}}
-        else:result=await run_reply(input=input,deps=self.deps(job),limits=RunLimits(deadline=datetime.fromisoformat(job['deadline']),max_steps=self.rt.settings.agent_max_steps,max_external_calls=self.rt.settings.reply_max_external_calls))
+        else:result=await run_reply(input=input,deps=self.deps(job),limits=RunLimits(deadline=datetime.fromisoformat(job['deadline']),max_steps=self.rt.settings.agent_max_steps,max_external_calls=self.rt.settings.reply_max_external_calls),checkpoint=lambda state:self.checkpoint(job['id'],state))
         if is_dataclass(result):result=asdict(result)
         async with self.rt.store.lock,self.rt.session_factory() as s,s.begin():
             saved=await s.get(JobRow,job['id'])

@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-002",
+    "task_id": "T-003",
     "status": "passed",
-    "user_confirmation": "确认"
+    "user_confirmation": "该问题额外增加一次验收，本次需要完成修改并验收，然后开始后续的步骤"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -304,7 +304,7 @@
       ],
       "status": "passed",
       "retry_count": 0,
-      "notes": "测试助手/root/test_design_t002已提交docs/tests/T-002.md与backend/tests/test_t002.py，AST通过，先行离线12通过2失败（截止Job失败但latest_attempt仍staging），不是正式验收FAIL，不计retry。无付费；待用户确认测试文档及大小/空白/文件名边界。\n2026-12-01测试边界确认并更新，Developer /root/implement_t002 已实际派发；开发新增额度<=0.30CNY，复用原账本。\nDeveloper交付三个业务文件，自验47passed，切片最后改动后T00217passed；M1/M2/R1交Tester完整验证，真实新增费用0。\n2026-12-01 Tester待用户判断（非FAIL，retry不增）：50测试通过，真实500→600→停用→再启用各2次正确，历史保留。标注similar_questions增无依据单晚/每天/超额报销条件，待用户意见；VPN真实回归与M2真实QA尚未闭环。累计估算含预留0.1451499CNY，余2.8548501。报告.sdd/test-reports/test-T-002.md。\n用户确认：按此修复，继续。仅允许相似问法改写已有条件，不新增周期/超额报销情景；待用户判断不计失败次数。\n标注提示修复完成，50测试通过，compile/lint通过，无新增真实费用；交Tester语义复验。\n真实语义复验仍待判断：酒店/报销隐含条件仍出现，沿用户原授权继续保守校验修复，不增retry；累计0.1502432。\n改为省略可选similar_questions保留标准QA；开发50回归及真实两次通过，累计0.1552219。\n独立最终复验PASS（后端），52测试通过；8次真实入库标准QA有据、similar_questions统一省略；替换/停用/再启用及VPN真实通过，M1/M2闭环。初次检索依赖失败保留、定向复验通过。累计含预留0.1796026，余2.8203974，未结算embedding预留0.000031保留。报告.sdd/test-reports/test-T-002-final.md。经验已沉淀可选扩展省略及截止关联封口，等待用户确认后存档。\n用户确认T-002：确认。",
+      "notes": "测试助手/root/test_design_t002已提交docs/tests/T-002.md与backend/tests/test_t002.py，AST通过，先行离线12通过2失败（截止Job失败但latest_attempt仍staging），不是正式验收FAIL，不计retry。无付费；待用户确认测试文档及大小/空白/文件名边界。\n2026-12-01测试边界确认并更新，Developer /root/implement_t002 已实际派发；开发新增额度<=0.30CNY，复用原账本。\nDeveloper交付三个业务文件，自验47passed，切片最后改动后T00217passed；M1/M2/R1交Tester完整验证，真实新增费用0。\n2026-12-01 Tester待用户判断（非FAIL，retry不增）：50测试通过，真实500→600→停用→再启用各2次正确，历史保留。标注similar_questions增无依据单晚/每天/超额报销条件，待用户意见；VPN真实回归与M2真实QA尚未闭环。累计估算含预留0.1451499CNY，余2.8548501。报告.sdd/test-reports/test-T-002.md。\n用户确认：按此修复，继续。仅允许相似问法改写已有条件，不新增周期/超额报销情景；待用户判断不计失败次数。\n标注提示修复完成，50测试通过，compile/lint通过，无新增真实费用；交Tester语义复验。\n真实语义复验仍待判断：酒店/报销隐含条件仍出现，沿用户原授权继续保守校验修复，不增retry；累计0.1502432。\n改为省略可选similar_questions保留标准QA；开发50回归及真实两次通过，累计0.1552219。\n独立最终复验PASS（后端），52测试通过；8次真实入库标准QA有据、similar_questions统一省略；替换/停用/再启用及VPN真实通过，M1/M2闭环。初次检索依赖失败保留、定向复验通过。累计含预留0.1796026，余2.8203974，未结算embedding预留0.000031保留。报告.sdd/test-reports/test-T-002-final.md。经验已沉淀可选扩展省略及截止关联封口，等待用户确认后存档。\n用户确认T-002：确认。\n本地存档897da4e，codex/main，12个T002代码/测试/手册/状态文件，无推送。",
       "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
@@ -418,10 +418,10 @@
         "百炼向量",
         "百炼重排"
       ],
-      "status": "pending",
-      "retry_count": 0,
-      "notes": "",
-      "test_doc_status": "pending",
+      "status": "passed",
+      "retry_count": 2,
+      "notes": "Tester /root/test_design_t003 已完成docs/tests/T-003.md与backend/tests/test_t003.py，42例先行40通过2失败：第一问题完成后总截止导致部分答复丢失。非正式验收FAIL，不计retry。真实未调用。等待用户确认自拟矩阵。\n用户确认测试；Developer /root/implement_t003 已实际派发。开发新增预算<=0.20CNY，原账本保留。\nDeveloper完成graph/completion/runner部分结果检查点及截止来源重验；T00342passed，全回归94passed，lint/compile通过。真实未调用，交Tester。\n首次独立验收含FAIL：同节500/800冲突两次INVALID_OUTPUT无来源/证据；写诗追问风格不符知识库边界，按已有范围修。94离线通过；真实IT/非IT/天气通过，其余待验。累计0.1992887。报告test-T-003.md。\n修复冲突qa_use错误/位置越界，程序区间参考保留校验；写诗boundary修复。94回归+最后T00342通过，真实自验冲突/写诗/天气各2次通过。累计0.2209972含冻结，交独立复验。\n第二次独立FAIL达到max_retries2：同节无QA冲突两次INVALID_OUTPUT无来源/片段；写诗/同节有QA通过，94离线通过。停止付费与派发待用户决定，累计0.2341709余2.7658291。报告test-T-003-reverify.md。\n用户仅额外授权1次验收，上限2→3；明确冲突必须给两处具体资料定位，验收通过后授权继续后续步骤。\n额外一次验收前Developer完成充分自验：无QA数组长度/QA原节映射/混合请求修复，94离线及六冲突各2次、其他真实矩阵完成。累计0.4638486含冻结。交接docs/acceptance/T-003.md，进入最后独立验收（retry2/max3）。\n最后独立验收PASS：94测试，R01-R08全部真实矩阵48条含自然超时和定向复核；六冲突/五事件各2次。累计0.6138279余2.3861721。按用户已授权验收后继续，存档并进入T004。",
+      "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "partial_backend",
         "method": "通过真实HTTP接口与SQLite读回验证本任务负责的后端子结果；不把接口调用声称为点击、页面展示或浏览器刷新通过。",
@@ -430,7 +430,10 @@
           "login_tasks_history_navigation": "T-005"
         },
         "closure_rule": "本任务通过仅表示所列AC的后端贡献通过；完整用户动作由对应界面任务执行并记录最终AC闭环。真实模型语义AC仍必须在本任务用真实模型验证，不能后移或以mock替代。"
-      }
+      },
+      "test_doc_confirmation": "用户回复：确认（T-003测试用例）",
+      "max_retries": 3,
+      "max_retries_confirmation": "这个问题需要解决并完成，该问题额外增加一次验收，本次需要完成修改并验收，然后开始后续的步骤"
     },
     {
       "id": "T-004",
