@@ -5,3 +5,9 @@
 __pycache__/
 .pytest_cache/
 .import_linter_cache/
+
+# Local design references and runtime evidence (not distributed)
+.superpowers/
+.sdd/test-reports/
+docs/ui-references/
+.DS_Store

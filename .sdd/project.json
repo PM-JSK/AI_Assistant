@@ -3,7 +3,7 @@
   "name": "员工 AI 助手",
   "project_type": "web",
   "source": "new",
-  "repo_url": null,
+  "repo_url": "https://github.com/PM-JSK/AI_Assistant.git",
   "specification": [
     "react-frontend",
     "fastapi-backend",
