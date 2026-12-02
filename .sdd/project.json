@@ -1,0 +1,18 @@
+{
+  "id": "ai-assistant",
+  "name": "员工 AI 助手",
+  "project_type": "web",
+  "source": "new",
+  "repo_url": null,
+  "specification": [
+    "react-frontend",
+    "fastapi-backend",
+    "clean-architecture",
+    "langgraph-agent"
+  ],
+  "ownership": "self",
+  "project_rules": [],
+  "created_at": "2026-11-29 12:06:10",
+  "last_active": "2026-11-29 12:06:10",
+  "harness_version": "SDD_V2"
+}

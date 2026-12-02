@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR/'.env', extra='ignore')
-    database_path: str = 'data/it-helpdesk.db'
+    database_path: str = 'data/ai-assistant.db'
     upload_dir: str = 'data/uploads'
     demo_username: str = ''
     demo_password_hash: str = ''

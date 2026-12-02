@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "project": "it-helpdesk",
+  "project": "ai-assistant",
   "project_type": "web",
   "specification": [
     "react-frontend",
@@ -815,7 +815,7 @@
       ],
       "status": "passed",
       "retry_count": 1,
-      "notes": "Tester/root/test_design_t006完成docs/tests/T-006.md、backend/tests/test_t006.py、frontend/tests/t006/knowledge.test.ts；后端33pass，前端5收集2pass3预期未实现失败；API全拦截无真实修改/付费。真实R01-R10未验，待用户确认虚构测试资料和输入。\n用户新增截图参考，知识库原型/风格局部更新为卡片网格与目录正文，设计Draft待合并确认；Tester核对原型并同步UI测试，未开始业务开发。\n用户要求搜索整行，原型三尺寸宽度通过；用户授权knowledge_docs导入，10/10active启用166节hash独立核对通过，共11含演示。annotate QA上限错误反馈最小修复，未知字段脱敏失败后独立2测试通过，24回归通过。累计0.8517655，cap2.50；真实UI仍未实现，不称T006通过。\n用户确认继续按修订知识库设计及T006测试实施。\nDeveloper/root/implement_t006已实际派发，用户真实11份资料只读保护，变更测试隔离数据。\nDeveloper完成KnowledgePage真实卡片/全宽搜索/目录Markdown/上传替换启停/作业恢复/来源跳转；33后端5前端模拟通过，build/lint/import通过，真实11卡片三尺寸只读检查。完整R01-R10待Tester，新增费用0。\n首次验收FAIL仅AC036错误展示DEADLINE无中文说明；其余真实矩阵/六冲突/资料管理完成。复现error-message.test.ts失败；累计0.937688。修复后仅错误映射与刷新复验，报告test-T-006.md。\n统一errorMessage中文展示修复，T006+失败恢复7passed，build/lint通过，无付费；交定向复验。\n独立定向PASS关闭AC036：T0066pass+T005失败恢复1pass，构建通过；真实前轮矩阵有效。累计0.937688元，余2.062312。非阻塞CamelCase入库原因保留原码但外层失败中文已说明。等待用户最终任务确认。\n用户确认T006：确认，允许最终存档。",
+      "notes": "Tester/root/test_design_t006完成docs/tests/T-006.md、backend/tests/test_t006.py、frontend/tests/t006/knowledge.test.ts；后端33pass，前端5收集2pass3预期未实现失败；API全拦截无真实修改/付费。真实R01-R10未验，待用户确认虚构测试资料和输入。\n用户新增截图参考，知识库原型/风格局部更新为卡片网格与目录正文，设计Draft待合并确认；Tester核对原型并同步UI测试，未开始业务开发。\n用户要求搜索整行，原型三尺寸宽度通过；用户授权knowledge_docs导入，10/10active启用166节hash独立核对通过，共11含演示。annotate QA上限错误反馈最小修复，未知字段脱敏失败后独立2测试通过，24回归通过。累计0.8517655，cap2.50；真实UI仍未实现，不称T006通过。\n用户确认继续按修订知识库设计及T006测试实施。\nDeveloper/root/implement_t006已实际派发，用户真实11份资料只读保护，变更测试隔离数据。\nDeveloper完成KnowledgePage真实卡片/全宽搜索/目录Markdown/上传替换启停/作业恢复/来源跳转；33后端5前端模拟通过，build/lint/import通过，真实11卡片三尺寸只读检查。完整R01-R10待Tester，新增费用0。\n首次验收FAIL仅AC036错误展示DEADLINE无中文说明；其余真实矩阵/六冲突/资料管理完成。复现error-message.test.ts失败；累计0.937688。修复后仅错误映射与刷新复验，报告test-T-006.md。\n统一errorMessage中文展示修复，T006+失败恢复7passed，build/lint通过，无付费；交定向复验。\n独立定向PASS关闭AC036：T0066pass+T005失败恢复1pass，构建通过；真实前轮矩阵有效。累计0.937688元，余2.062312。非阻塞CamelCase入库原因保留原码但外层失败中文已说明。等待用户最终任务确认。\n用户确认T006：确认，允许最终存档。\n最终本地提交31e522c，启动说明7f2072a，分支codex/main，无远程推送。",
       "test_doc_status": "confirmed",
       "acceptance_coverage": {
         "scope": "full_browser_closure",

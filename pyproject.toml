@@ -1,5 +1,5 @@
 [project]
-name = "it-helpdesk"
+name = "ai-assistant"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["fastapi", "uvicorn", "pydantic-settings", "sqlalchemy[asyncio]", "aiosqlite", "httpx", "bcrypt", "python-multipart", "langgraph", "pytest", "pytest-asyncio", "pytest-timeout", "import-linter", "ruff", "mypy"]
