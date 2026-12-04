@@ -1,0 +1,81 @@
+import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer} from '../../types/v2';
+import {demoCredentials} from './fixtures';
+const fail=(code:string,message:string):never=>{throw Object.assign(new Error(message),{code})};
+const need=<T,>(value:T|undefined):T=>value??fail('NOT_FOUND','记录不存在，请重新读取');
+const revision=(value:{revision:number},expected:number)=>{if(value.revision!==expected)fail('REVISION_CONFLICT','内容已更新，请重新读取后重试')};
+const attachmentDto=(a:Attachment):Attachment=>({id:a.id,name:a.name,type:a.type,bytes:a.bytes,status:a.status,ownerTaskId:a.ownerTaskId,draftId:a.draftId});
+const runDto=(r:Run):Run=>({id:r.id,taskId:r.taskId,messageId:r.messageId,status:r.status,steps:r.steps,answer:r.answer,error_code:r.error_code,retryable:r.retryable,revision:r.revision});
+export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dependencies):V2Services{
+ const owner=crypto.randomUUID(),id=()=>crypto.randomUUID(),time=()=>new Date(clock.now()).toISOString();
+ const wrap=async<T,>(p:Request,operation:()=>Promise<T>):Promise<Result<T>>=>{
+  try{return {success:true,data:await operation(),error:null,error_code:null,message:'成功',timestamp:time(),request_id:p.requestId,metadata:{simulation:true}}}
+  catch(e){const error=e as {code?:string;name?:string;message?:string};const code=typeof error.code==='string'?error.code:error.name==='QuotaExceededError'?'STORAGE_FULL':'INVALID_STATE';return {success:false,data:null,error:{code,message:error.message??'保存失败，请重试'},error_code:code,message:null,timestamp:time(),request_id:p.requestId,metadata:{simulation:true}}}
+ };
+ const write=<P extends Request,T,>(p:P,fn:(s:State)=>T,signature=JSON.stringify(p))=>wrap(p,()=>repository.transact(s=>{
+  const old=s.requests[p.requestId];if(old){if(old.signature!==signature)fail('VALIDATION','请求键已用于不同内容');return old.data as T}
+  const data=fn(s);s.requests[p.requestId]={signature,data:structuredClone(data)};return data;
+ },()=>faults?.consume(p.requestId,'beforeCommit')));
+ const config=(expertId:string,projectId:string|null,mode:Mode)=>{if(!fixtures.experts.some(e=>e.id===expertId)||(projectId&&!fixtures.projects.some(p=>p.id===projectId))||!['quick','deep'].includes(mode))fail('VALIDATION','请选择有效专家、项目和模式')};
+ const draft=(s:State,expertId:string,projectId:string|null,mode:Mode)=>{config(expertId,projectId,mode);const d:Draft={id:id(),taskId:null,expertId,projectId,mode,text:'',attachmentIds:[],revision:1};s.drafts[d.id]=d;return d};
+ const execute=async(runId:string)=>{
+  try {
+   const snapshot=need((await repository.read()).runs[runId]);await clock.sleep(250);
+   await repository.transact(s=>{
+    const r=s.runs[runId];if(!r||r.status!=='processing'||r.revision!==snapshot.revision||r.owner!==owner)return;
+    try{faults?.consume(r.requestId,'runBeforeComplete')}catch{r.status='failed';r.error_code='INVALID_STATE';r.retryable=true;r.revision++;return}
+    const m=s.messages[r.messageId],t=s.tasks[r.taskId],history=Object.values(s.messages).filter(x=>x.taskId===t.id).map(x=>x.text).join(' ');
+    const scenario=fixtures.scenarios.find(x=>x.id===r.scenarioId)??fixtures.scenarios.find(x=>x.prompt===m.text);
+    const kind=scenario?.kind??(/销量|销售|出货/.test(history)?'business':/设备|门禁|摄像头|项目/.test(m.text)?'device':/考勤|入职|制度/.test(m.text)?'knowledge':null);
+    const a:Answer={id:id(),text:'请选择推荐场景后继续，本轮仅提供模拟演示。',simulation:true,scope:{company:!t.projectId,projectIds:t.projectId?[t.projectId]:[]},sources:[],data:null};
+    if(kind==='device'&&!t.projectId)a.text='请先选择项目，再进行设备或项目分析。';
+    else if(kind==='business'){
+     const metric=history.match(/销售额|销量|出货量/)?.[0],period=history.match(/\d{4}年\d{1,2}月|近六个月|本季度|季度|本月|上月/)?.[0];
+     if(!metric||!period)a.text='请明确统计指标（销量、销售额或出货量）和时间范围。';
+     else {const rows=fixtures.sales.filter(x=>(!t.projectId||x.projectId===t.projectId)&&x.metric===metric&&x.period===period);a.data=rows.length?rows:null;a.text=rows.length?`模拟分析 · ${t.projectId?fixtures.projects.find(p=>p.id===t.projectId)?.name:'公司级'} · ${period} · ${metric}合计 ${rows.reduce((v,x)=>v+x.value,0)} ${rows[0].unit}。未读取真实业务系统或附件。`:'当前范围和时间暂无模拟数据，请选择示例时间范围。'}
+    } else if(/申请|预订会议室/.test(m.text)){a.text='办公办理暂未开放，当前没有提交申请或预订。';} else if(kind==='knowledge'||kind==='device'){const rows=fixtures.knowledge.filter(k=>k.enabled&&(k.company||!!t.projectId&&k.projectIds.includes(t.projectId)));a.text=rows.length?'模拟答复：'+rows.map(k=>k.text).join('\n'):'当前项目暂无可用资料，请补充资料后重试。';a.sources=rows.map(k=>({id:k.id,text:k.text}));if(rows.length)a.data={summary:a.text}}
+    if(m.attachmentIds.length)a.text+=' 附件已本地保存；解析与分析为模拟，未读取实际全文。';
+    r.answer=a;r.status='completed';r.steps=[{id:'simulate',label:'模拟范围检查与结果生成',status:'completed'}];r.revision++;
+   });
+  }catch{/* A closed page leaves the persisted run recoverable on next startup. */}
+ };
+ const svc:V2Services={
+ login:p=>wrap(p,async()=>{if(p.username!==demoCredentials.username||p.password!==demoCredentials.password)fail('VALIDATION','用户名或密码错误');return {user:{id:'demo-admin',displayName:'演示管理员'},simulation:true}}),
+ listOptions:p=>wrap(p,async()=>structuredClone({experts:fixtures.experts,projects:fixtures.projects,scenarios:fixtures.scenarios})),
+ createDraft:p=>write(p,s=>draft(s,p.expertId,p.projectId??null,p.mode)),
+ readDraft:p=>wrap(p,async()=>need((await repository.read()).drafts[p.draftId])),
+ saveDraft:p=>write(p,s=>{const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);config(d.expertId,d.projectId,p.mode);d.text=p.text;d.mode=p.mode;d.revision++;return d}),
+ switchContext:p=>write(p,s=>{const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);config(p.expertId,p.projectId,d.mode);return d.expertId===p.expertId&&d.projectId===p.projectId?{draft:d,changed:false}:{draft:draft(s,p.expertId,p.projectId,d.mode),changed:true}}),
+ uploadAttachment:async p=>{
+  const bytes=new Uint8Array(await p.file.arrayBuffer()),ext=p.file.name.split('.').pop()?.toLowerCase()??'',text=new TextDecoder().decode(bytes);
+  let valid=bytes.length>0&&bytes.length<=20*1024*1024;
+  if(['txt','md','csv'].includes(ext)){try{valid=valid&&!!new TextDecoder('utf-8',{fatal:true}).decode(bytes).trim()}catch{valid=false}}
+  else {const sig:Record<string,boolean>={pdf:text.startsWith('%PDF-'),doc:bytes.slice(0,8).join() ==='208,207,17,224,161,177,26,225',xls:bytes.slice(0,8).join()==='208,207,17,224,161,177,26,225',docx:text.startsWith('PK')&&text.includes('word/document.xml'),xlsx:text.startsWith('PK')&&text.includes('xl/workbook.xml'),jpg:bytes[0]===255&&bytes[1]===216,jpeg:bytes[0]===255&&bytes[1]===216,png:bytes.slice(0,8).join()==='137,80,78,71,13,10,26,10',webp:text.startsWith('RIFF')&&text.slice(8,12)==='WEBP'};valid=valid&&!!sig[ext]}
+  if(!valid)return wrap(p,async()=>fail('VALIDATION','文件格式、编码或签名无效；文件须非空且不超过20 MiB'));
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.');
+  return write(p,s=>{const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);if(d.attachmentIds.length>=5)fail('VALIDATION','每条消息最多5个附件');const a:Attachment & {blob:Blob}={id:id(),name:p.file.name,type:ext,bytes:p.file.size,status:'ready',ownerTaskId:null,draftId:d.id,blob:p.file};s.attachments[a.id]=a;d.attachmentIds.push(a.id);d.revision++;return {attachment:attachmentDto(a),draft:d}},JSON.stringify({...p,file:{name:p.file.name,hash}}));
+ },
+ removeAttachment:p=>write(p,s=>{const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);if(!d.attachmentIds.includes(p.attachmentId))fail('VALIDATION','附件不属于当前草稿');d.attachmentIds=d.attachmentIds.filter(x=>x!==p.attachmentId);d.revision++;return d}),
+ readAttachment:p=>wrap(p,async()=>attachmentDto(need((await repository.read()).attachments[p.attachmentId]))),
+ downloadAttachment:p=>wrap(p,async()=>{const a=need((await repository.read()).attachments[p.attachmentId]);return {name:a.name,type:a.type,blob:a.blob}}),
+ send:async p=>{
+  const result=await write(p,s=>{
+   const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);config(p.expertId,p.projectId??null,p.mode);
+   if(!p.text.trim()||[...p.text.trim()].length>2000||p.expertId!==d.expertId||(p.projectId??null)!==d.projectId||(p.taskId&&p.taskId!==d.taskId))fail('VALIDATION','文字须为1—2000字且与当前会话配置一致');
+   if(new Set(p.attachmentIds).size!==p.attachmentIds.length||p.attachmentIds.some(a=>!d.attachmentIds.includes(a)||s.attachments[a]?.draftId!==d.id))fail('VALIDATION','附件不属于当前草稿');
+   if(p.scenarioId&&!fixtures.scenarios.some(x=>x.id===p.scenarioId&&x.expertId===d.expertId))fail('VALIDATION','场景与专家不匹配');
+   const taskId=d.taskId??id(),messageId=id(),runId=id();
+   if(!s.tasks[taskId])s.tasks[taskId]={id:taskId,title:p.text.trim().slice(0,40),expertId:d.expertId,projectId:d.projectId,revision:1,updatedAt:time()};
+   else{s.tasks[taskId].revision++;s.tasks[taskId].updatedAt=time()}
+   s.messages[messageId]={id:messageId,taskId,runId,text:p.text.trim(),mode:p.mode,attachmentIds:p.attachmentIds,createdAt:time()};
+   s.runs[runId]={id:runId,taskId,messageId,status:'processing',steps:[],answer:null,error_code:null,retryable:false,revision:1,requestId:p.requestId,scenarioId:p.scenarioId,owner};
+   p.attachmentIds.forEach(a=>{s.attachments[a].ownerTaskId=taskId;s.attachments[a].draftId=null});
+   d.taskId=taskId;d.text='';d.attachmentIds=[];d.mode=p.mode;d.revision++;return {taskId,messageId,runId};
+  });if(result.data)void execute(result.data.runId);return result;
+ },
+ readRun:p=>wrap(p,async()=>runDto(need((await repository.read()).runs[p.runId]))),
+ listTasks:async p=>{let total=0;const r=await wrap(p,async()=>{if(!Number.isInteger(p.page)||p.page<1||!Number.isInteger(p.page_size)||p.page_size<1||p.page_size>100)fail('VALIDATION','分页参数无效');const all=Object.values((await repository.read()).tasks).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));total=all.length;return {items:all.slice((p.page-1)*p.page_size,p.page*p.page_size)}});return {...r,pagination:{page:p.page,page_size:p.page_size,total}}},
+ readTask:p=>wrap(p,async()=>{const s=await repository.read();return {task:need(s.tasks[p.taskId]),messages:Object.values(s.messages).filter(m=>m.taskId===p.taskId),runs:Object.values(s.runs).filter(r=>r.taskId===p.taskId).map(runDto),draft:need(Object.values(s.drafts).find(d=>d.taskId===p.taskId))}}),
+ resumePending:p=>write(p,s=>{const interruptedRunIds:string[]=[];Object.values(s.runs).forEach(r=>{if(r.status==='processing'&&r.owner!==owner){r.status='interrupted';r.retryable=true;r.error_code='INTERRUPTED';r.revision++;interruptedRunIds.push(r.id)}});return {interruptedRunIds}}),
+ retryRun:async p=>{const result=await write(p,s=>{const r=need(s.runs[p.runId]);revision(r,p.expectedRevision);if(!['failed','interrupted'].includes(r.status))fail('INVALID_STATE','当前运行不可重试');r.status='processing';r.error_code=null;r.retryable=false;r.revision++;r.owner=owner;r.requestId=p.requestId;return {taskId:r.taskId,messageId:r.messageId,runId:r.id}});if(result.data)void execute(result.data.runId);return result}
+ };return svc;
+}

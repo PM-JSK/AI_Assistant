@@ -47,3 +47,18 @@
 
 ## 标注结构反馈必须限定安全字段
 适用：Pydantic模型输出校验。qa_pairs超过既有5组限制，需明确上限并反馈具体约束；loc可能含模型生成的正文，必须只保留schema字段及整数索引，其他占位。ctx仅白名单数值约束。独立2脱敏测试通过，22回归通过；来源knowledge-import-independent.md及test_annotation_feedback.py。
+
+## 草稿替换必须同步持久缓存
+- 关键词：React、sessionStorage、SOP、草稿、刷新。适用：同一输入存在手输和程序填入等多个入口。
+- 已验证现象：输入“保留这段草稿”，确认替换为“考勤制度查询”，刷新恢复旧文。SOP只更新React状态而未同步缓存。
+- 有效修复：手输、SOP填入和确认替换共用草稿状态/缓存更新入口；原替换后刷新复现已独立通过。
+- 预防：新增程序填入入口时，同时核对刷新读回；不能仅检查当前输入框显示。所有切换组合尚未验完，不推广为全路径已验证。
+- 来源：T-007，2026-12-04，.sdd/test-reports/test-T-007.md 第2轮复验；frontend/tests/t007/T007-AC129-repro.mjs。
+
+## 隐藏侧栏与透明上传输入的可见焦点
+- 关键词：React、响应式、transform、Tab、focus-within、专家叠放。
+- 适用：本项目移动侧栏用transform移出视口、文件输入透明覆盖按钮、叠放专家卡片。
+- 已验证问题：transform不移除Tab顺序，关闭侧栏仍可选中屏幕外退出；透明input获得焦点但可见容器无指示。
+- 修复：移动关闭态visibility:hidden，打开恢复visible；关闭/Escape返回菜单焦点；上传容器focus-within提供可见双环。不要只检查内容齐全，交互视觉还需核对默认叠放与聚焦展开。
+- 预防：默认/hover/focus及关闭态Tab检查，跨1440/1024/390切换。
+- 来源：T-007，2026-12-04，.sdd/test-reports/test-T-007.md 及 .sdd/test-reports/t007/focus-review*；独立Tester /root/t007_focus_review已确认修复。

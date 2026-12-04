@@ -14,16 +14,17 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-006",
+    "task_id": "T-007",
     "status": "passed",
-    "user_confirmation": "确认"
+    "user_confirmation": "好的，继续"
   },
   "source_files": {
     "prd": "docs/PRD.md",
     "tech_spec": "docs/tech-spec.md",
     "ui_style": "docs/ui-style.md",
-    "prototype": "docs/prototypes/index.html",
-    "decisions": "docs/decisions.md"
+    "prototype": "docs/prototypes/v2.html",
+    "decisions": "docs/decisions.md",
+    "prototype_source": "docs/prototypes/v2/app.js"
   },
   "external_services": [
     {
@@ -94,6 +95,53 @@
       "title": "统一界面与预留页",
       "source_requirements": [
         "REQ-010"
+      ]
+    },
+    {
+      "id": "F-006",
+      "title": "V2 新任务与办公办理",
+      "source_requirements": [
+        "REQ-001",
+        "REQ-009",
+        "REQ-013",
+        "REQ-015"
+      ]
+    },
+    {
+      "id": "F-007",
+      "title": "V2 知识管理与回答来源",
+      "source_requirements": [
+        "REQ-017",
+        "REQ-020"
+      ]
+    },
+    {
+      "id": "F-008",
+      "title": "V2 技能包管理",
+      "source_requirements": [
+        "REQ-014"
+      ]
+    },
+    {
+      "id": "F-009",
+      "title": "V2 定时任务",
+      "source_requirements": [
+        "REQ-016"
+      ]
+    },
+    {
+      "id": "F-010",
+      "title": "V2 运维工单",
+      "source_requirements": [
+        "REQ-018"
+      ]
+    },
+    {
+      "id": "F-011",
+      "title": "V2 全流程与界面一致性",
+      "source_requirements": [
+        "REQ-012",
+        "REQ-019"
       ]
     }
   ],
@@ -822,6 +870,1063 @@
         "method": "在前置后端证据上执行本任务acceptanceCriteria的完整浏览器用户动作；复核本任务负责的界面与持久结果，不以接口证据代替视觉验收。"
       },
       "test_doc_confirmation": "用户在截图设计、整行搜索与真实资料导入后回复：好的，继续"
+    },
+    {
+      "id": "T-007",
+      "title": "新任务发送、专家项目切换与本地历史",
+      "type": "frontend",
+      "description": "先贯通登录后发送公司级经营示例→模拟结果→IndexedDB事务→刷新读回；建立V2专用组装、请求去重、版本冲突、草稿和附件存储。保留旧MVP入口与存储，后续模块入口仅随实际功能接入。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-006",
+      "acceptanceCriteria": [
+        "[AC-001] 正确凭据进入",
+        "[AC-002] 错误凭据提示并允许修正。",
+        "[AC-026] 连续五次新任务不增加历史",
+        "[AC-027] 空白不建历史、首条只建一条、后续归同一任务",
+        "[AC-028] 旧任务可返回，刷新后消息保留。",
+        "[AC-072] 不选择项目提出通用问题 → 可获得模拟答复；提出具体设备或项目问题 → 先提示选择项目，未选择前不生成特定项目分析结果。",
+        "[AC-073] 运营分析专家未选项目执行各区域销售汇总示例 → 展示公司级模拟汇总及范围标识，不强制选择单项目；选中项目 A 后执行分析 → 仅使用 A 数据并注明范围，不混入 B 数据。",
+        "[AC-074] 通过“+”选择支持类型附件 → 显示名称、类型、上传状态；发送前移除 → 待发送内容不再包含该附件。",
+        "[AC-075] 携带附件发送任务 → 本任务保留附件关联，知识库不自动新增文档，其他新任务不继承该附件；解析与分析结果明确标注模拟。",
+        "[AC-076] 已有对话时切换专家或项目 → 进入使用新选择的空白任务；返回原历史能看到原消息和结果，新任务无旧附件或上下文；尚未发送新消息时历史不增加空记录。",
+        "[AC-077] 在空白首页反复切换专家、项目或选择同一值 → 不创建历史；首条有效消息发送后只创建一条任务记录，并保留当前专家与项目选择。",
+        "[AC-078] 输入已有文字，点击推荐 SOP → 出现“替换当前内容”确认；取消后原文不变，确认后替换为所选提示词，未自动发送或创建历史。",
+        "[AC-079] 空输入框点击 SOP → 直接填入对应提示词，可编辑后发送；原有附件及专家、项目、模式选择保持不变。",
+        "[AC-128] 各上传通道分别验证已确认格式、数量与字节限制；等于上限允许，超限显示原因，不影响其他已保存项；刷新后本机已保存文件可访问。",
+        "[AC-129] 有未发送草稿切换专家/项目 → 新任务无旧输入与附件；回原会话草稿仍在，空白草稿不创建历史。",
+        "验收输入与步骤：输入“查询各区域的摄像头销售总和”，先确认指标和时间范围；公司级和黄龙项目各执行一次。上传附件后发送、刷新、返回历史；输入草稿切换专家，再返回原会话；连续五次空白新任务，点击SOP取消/确认替换。未知文字提示选择场景。"
+      ],
+      "technicalChecks": [
+        "[FLOW-102-TC1] 同键重复发送一条记录，",
+        "[FLOW-102-TC2] 刷新处理中显示可恢复状态，",
+        "[FLOW-102-TC3] 项目 A 无资料不借 B，",
+        "[FLOW-102-TC4] 附件不入知识库；",
+        "[FLOW-102-TC5] 各推荐指标/时间范围先明确再显示模拟数据。",
+        "[FLOW-102-TC6] 测试切换后返回恢复草稿但新任务无继承",
+        "[FLOW-101-TC1] 错误凭据无成功态，",
+        "[FLOW-101-TC2] 连续空任务不增记录，",
+        "[FLOW-101-TC4] 演示身份不构成生产权限。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。",
+        "AC-128分工：AC-128在本任务仅验收任务附件通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-102 对话、配置与附件"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "T-007 正式模拟接口与测试入口（实现契约补充）"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t007/",
+        "docs/tests/T-007.md",
+        "docs/acceptance/T-007.md",
+        "docs/tests/T-007-impl.md"
+      ],
+      "dependencies": [],
+      "priority": 7,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t007",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "passed",
+      "retry_count": 3,
+      "test_doc_status": "confirmed",
+      "notes": "\n2026-12-04 Tester /root/t007_test_design 编写，/root/t007_test_independent 独立核对并补齐15项自动测试；文档docs/tests/T-007.md，测试frontend/tests/t007/contracts.test.ts。15项均因正式services/v2.ts尚未实现红灯，为开发前预期，不是业务FAIL。手动模式等待用户确认测试文档，未派Developer。\n用户确认T-007测试文档：确认。\nDeveloper /root/t007_development 首次实现已派发；T-007独占前端实现写入范围，测试已由用户确认。\nDeveloper交付：15项测试及type-check/lint/build通过；全量旧MVP回归因默认Chromium缺失失败，交Tester核对。未作正式PASS。\nTester /root/t007_acceptance FAIL第1轮：AC129，草稿“保留这段草稿”确认替换为考勤制度查询后刷新恢复旧文本；复现frontend/tests/t007/T007-AC129-repro.mjs，报告.sdd/test-reports/test-T-007.md。15契约/类型/lint/build通过，旧回归7failed/15passed/1skipped，其他UI未完成。\nDeveloper修复完成：SOP/手输统一草稿缓存，恢复旧hash书签；复现自验通过，15契约和质量检查通过。开发续派看得到子会话历史，本轮交全新Tester独立复验。旧回归并发超时单跑通过，T005后端环境仍待验证。\n独立Tester /root/t007_reacceptance 第2轮FAIL：AC129原复现已修复；T007-14原型一致性失败，正式首页专家永久并排而非叠放展开，标题布局不同。15契约/类型/lint/build及旧网络Mock7项通过；完整键盘/长消息/经营数字/附件下载字节/切换组合/网络证据未完；T005后端8099不可用及旧手册缺失。达到max_retries=2，停止补派，等待用户修改意见和增加次数授权。报告.sdd/test-reports/test-T-007.md。 已沉淀：草稿替换必须同步持久缓存（仅已复验路径）；其他局部样式及幂等自验问题未有独立根因验证，不新增经验。\n用户授权继续并增加2次验收机会：可以，继续。max_retries由2增至4，retry_count保留2。修正原型一致性并补齐剩余验收。\nDeveloper /root/t007_visual_fix 已独立派发，修复T007-14原型一致性。\nDeveloper /root/t007_visual_fix 交回：专家默认叠放/hover/focus展开、标题和居中布局已修；15契约及质量检查和AC129复现自验通过，三尺寸无横溢。待独立复验，retry_count仍2。\n独立Tester /root/t007_final_review第3轮FAIL：T007-14手机关闭侧栏仍可Tab进入屏幕外退出，桌面透明附件input焦点不可见。原草稿/叠放已修复，业务功能所列AC通过；经营360/120/240、附件下载原字节、专家项目矩阵、草稿、SOP上下文、长消息、ShiftEnter、网络870本地请求通过。证据.sdd/test-reports/t007/final-keyboard.json及test-T-007.md。仍待键盘复验，旧8099真实E2E未验。\n焦点修复交付：关闭手机侧栏visibility:hidden、附件focus-within双环、Escape/关闭回菜单焦点和aria-expanded，自验通过。等待独立复验。\n独立Tester /root/t007_focus_review PASS：两焦点问题验证修复，全部任务AC与T007-01—14已汇总；15契约及质量检查通过，旧Mock7项复用；真人输入法与旧8099真实E2E未验。step_by_step等待用户认可，不提交不派T008。新增经验：隐藏侧栏与透明上传输入的可见焦点；专家叠放默认/聚焦态检查并入同条。\n用户浏览器批注要求按原型返工：删除重复专家下拉，模式移至发送旁并全称，删除首页模拟标识及附件说明，SOP独立整行，删除演示管理员、退出收纳账户菜单，桌面侧栏可折叠，恢复五模块导航结构。其他模块依次后续开发，当前不可用入口禁用。不增加失败次数，用户主动返工。\nDeveloper /root/t007_user_ui_revision交付用户8条UI修订，修改V2Page/v2.css/fixtures/mocks index。15契约和质量检查通过，795/1440/1024/390自验无横溢。其他模块禁用，办公办理未开放，待独立UI复验。\n独立Tester /root/t007_user_revision_review PASS（看不到派发前对话）：用户8批注逐条通过，795/1440/1024/390，三专家首页/对话切换与历史、SOP及刷新附件/深度模式通过，15契约及质量检查通过。其他模块禁用且办公无虚假提交；未验真人IME/旧真实E2E。新增经验不单独落盘：操作组布局是局部布局细化，无新通用根因；focus/缓存已有条目适用。等待用户确认后存档。\n用户要求为你推荐参考新截图：白底行、细分隔线、灰文字、当前专家浅灰胶囊、右箭头。纯视觉返工，不增加retry_count。\nDeveloper /root/t007_recommend_style完成推荐白底分隔行/专家标签，质量检查与三尺寸点击自验通过。待独立局部复验。\nTester /root/t007_recommend_review局部PASS：推荐白底分隔行/灰字/专家标签/箭头对照图、1440/795/390长文和focus、三专家各5条标签、SOP填入取消确认通过；15契约/类型/lint/build通过。等待用户视觉确认，未提交。纯样式细化无新根因，不新增经验。\n用户要求推荐每行间距缩小：仅上下padding20→10px、min-height64→48px，保留其余样式与行为。用户返工不加retry。\nDeveloper/root/t007_spacing完成两值CSS修改，795/390实际约53—54px行高、长文自然增高无溢出。待局部视觉复验。\nTester/root/t007_spacing_check独立局部PASS：795/390约53—54px，无挤压溢出。纯样式微调无新经验。等待用户视觉认可，未提交。\n用户要求推荐每条字体缩小：提示词16→14px，专家标签12px和间距保持。用户局部返工不增加retry。\nDeveloper/root/t007_font_size仅修改推荐提示词14px，字节比对其他内容未变，待视觉复验。\nTester/root/t007_font_check局部独立PASS：795/390提示词14px标签12px，padding不变，无挤压溢出；其余验收证据沿用。纯字号调节无新经验。待用户确认。\n用户确认最新推荐字号及T007并要求继续：好的，继续。准备本地存档。",
+      "acceptance_coverage": {
+        "scope": "任务附件",
+        "method": "AC-128在本任务仅验收任务附件通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      },
+      "test_doc_confirmation": "确认",
+      "max_retries": 4,
+      "max_retries_confirmation": "用户在收到两次失败报告及“再给2次验收机会”建议后回复：可以，继续"
+    },
+    {
+      "id": "T-008",
+      "title": "知识上传、人工启用、库字段与模拟检索",
+      "type": "frontend",
+      "description": "完整实现八个预置知识库、创建库、批量模拟解析、分块策略、候选发布、范围门禁、字段、标签及检索测试；包括对话生成提交前范围复核。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-007",
+      "acceptanceCriteria": [
+        "[AC-051] 上传有效文件 → 模拟解析后进入待检查，分块可预览，不可手动编辑，启用前检索不命中。",
+        "[AC-052] 调整分块方式、文档标签并确认启用 → 检索显示该版本分块和来源；停用后新检索不再命中。",
+        "[AC-053] 上传空文件、非法编码、不支持类型或超限文件 → 拒绝并说明原因；同名失败不损坏旧版。",
+        "[AC-054] 已启用文件上传同名替换或修改分块配置 → 新内容待检查，检索仍使用旧版；确认后才切换。",
+        "[AC-055] 在检索测试调整检索与重排配置 → 展示有标识的模拟结果、来源及重排前后顺序；无命中明确提示，不编造来源。",
+        "[AC-094] 同一知识库含公司通用、项目 A、项目 B 文档且均启用；选择项目 A 检索 → 仅可命中通用及 A 文档的分块，不出现 B 内容；未启用文档仍不可命中。",
+        "[AC-095] 一份已启用文档关联 A、B 项目 → 在 A 或 B 的检索中均可命中，在 C 中不可命中，无须重复上传。",
+        "[AC-096] 选择指定项目但未勾选任何项目 → 提示补选，不能启用；选择公司通用后 → 范围显示通用，不保留冲突的项目归属（互斥校验为我替你定的）。",
+        "[AC-097] 批量上传支持类型的文件 → 列表逐份展示名称及模拟解析状态，成功项进入待检查；同批失败项显示原因，不影响其他成功项。",
+        "[AC-098] 失败文档点击重新解析 → 更新该项状态；修正后可进入待检查，仍须人工启用才能参与模拟检索；不将预设模拟预览冒充实际上传文件正文。",
+        "[AC-099] 进入文档分块配置 → 可选择适用分块方式并查看对应模拟分块预览，不出现分块内容编辑、手动拆分或合并入口；重新生成后仍须人工检查启用。",
+        "[AC-100] 选择文档 → 展示按格式推荐的默认策略；改选其他适用策略后重新预览 → 展示与当前策略对应、来自明确标识的模拟正文的分块结果，不提供手动分块编辑入口。",
+        "[AC-101] 批量上传不同格式文件 → 切换文档时各自推荐策略与配置正确；修改一份文档的策略不静默覆盖其他文档配置（我替你定的）。",
+        "[AC-102] 新建两个知识库 → 均有默认检索配置；修改并保存 A 库配置，刷新并检查 B → A 保留修改，B 不变。",
+        "[AC-103] 在 A 库执行模拟检索测试 → 页面标注 A 的本次配置、模拟结果及来源；切换 B 后按 B 配置展示，不沿用 A 的个性化配置。",
+        "[AC-104] 在 A 库新增文本、数字、日期、单选字段 → A 库文档可填写并保存，刷新后值保留；B 库不出现这些字段，已有文档不会被填入虚构值。",
+        "[AC-105] 填写不符合字段类型的值或重复字段名 → 显示修正提示，不覆盖有效数据；按字段或标签筛选可找到符合条件的文档。",
+        "[AC-106] 字段已有文档填写 → 不提供直接删除，停用后新填写和筛选入口不再提供该字段，原文档详情仍显示历史值。",
+        "[AC-107] 删除从未使用的字段 → 当前库字段定义移除，其他字段、文档内容及其他库不变。",
+        "[AC-120] 已启用通用文档改为项目 A 并保存 → 状态待检查，所有范围的新检索均不命中；确认启用后仅 A 可命中，其他项目不可命中。",
+        "[AC-121] 已启用项目 A 文档增加 B 或移除关联项目并保存 → 立即暂停新检索，重新确认启用后按新项目集合命中；取消编辑或保存未变化范围不暂停。",
+        "[AC-128] 各上传通道分别验证已确认格式、数量与字节限制；等于上限允许，超限显示原因，不影响其他已保存项；刷新后本机已保存文件可访问。",
+        "[AC-131] 正文替换与范围变更按任意顺序并存 → 范围变化保存立即暂停检索；确认明确的整套候选后仅该正文分块范围生效，旧确认 revision 不可发布新候选。",
+        "验收输入与步骤：在A/B两库分别上传通用、黄龙及海鹰资料；检查启用前无命中，改分块后检查并启用。A库修改检索配置与四类字段；批量混入空文件、超限及非法编码；正文替换与归属变更按两种顺序保存，旧revision确认被拒绝。"
+      ],
+      "technicalChecks": [
+        "[FLOW-106-TC1] 旧版替换失败不损坏，",
+        "[FLOW-106-TC2] 归属变更同事务暂停，",
+        "[FLOW-106-TC3] 启用与编辑并发拒绝旧 revision，",
+        "[FLOW-106-TC4] 同批单项失败不回滚成功项，",
+        "[FLOW-106-TC5] 暂停后正在生成回答提交前再检查范围门禁。",
+        "[FLOW-107-TC1] A 库修改不影响 B；",
+        "[FLOW-107-TC2] 新库采用初始默认；",
+        "[FLOW-107-TC3] 无命中为空，",
+        "[FLOW-107-TC4] 字段类型失败原值保留，",
+        "[FLOW-107-TC5] 已用字段删除拒绝，",
+        "[FLOW-107-TC6] 范围过滤先于 topK。",
+        "[FLOW-106-TC6] 测试正文替换与范围编辑两种先后顺序都只启用整套候选，",
+        "[FLOW-106-TC7] 过期确认拒绝",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。",
+        "AC-128分工：AC-128在本任务仅验收知识库上传通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-106 知识库与文档版本"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-107 库字段、检索与重排"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t008/",
+        "docs/tests/T-008.md",
+        "docs/acceptance/T-008.md",
+        "docs/tests/T-008-impl.md"
+      ],
+      "dependencies": [
+        "T-007"
+      ],
+      "priority": 8,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t008",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": "",
+      "acceptance_coverage": {
+        "scope": "知识库上传",
+        "method": "AC-128在本任务仅验收知识库上传通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      }
+    },
+    {
+      "id": "T-009",
+      "title": "对话知识问答、模式展示与版本来源全文",
+      "type": "frontend",
+      "description": "接通对话跨库检索、回答来源快照、完整模拟原文定位及两种模式；保存实际版本引用，禁止以模拟预览冒充上传文件全文。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-007",
+      "acceptanceCriteria": [
+        "[AC-064] 发送示例问题 → 展示标注模拟的处理步骤和状态，完成后可再次展开查看；没有执行的步骤不显示成功。",
+        "[AC-065] RAG 回答完成后点击末尾“打开知识库” → 右侧展示该回答的命中文档、分块原文、来源、相关度和重排结果；原对话保留。",
+        "[AC-066] 点击某命中项 → 展示该文档完整原文，定位并高亮对应分块；返回后恢复原检索列表，关闭面板后仍留在原对话。",
+        "[AC-067] 分别打开同一任务中两条回答的检索结果，再从历史打开 → 各自文档和分块不混淆；历史文档变化后仍显示对应版本，无法取得时明确提示。",
+        "[AC-068] 演示无命中、检索失败、原文不可用及未重排 → 分别显示对应状态，不虚构来源、全文或重排分数；非检索回答不显示“打开知识库”。",
+        "[AC-069] 选择快速模式发送示例问题 → 展示简明答案，处理步骤默认折叠且可展开；RAG 回答保留“打开知识库”。",
+        "[AC-070] 选择深度思考发送示例问题 → 展示分阶段模拟进度，最终结果包含更完整的分析、依据和建议；RAG 回答可查看对应知识来源。",
+        "[AC-071] 选择项目 A 后执行知识或设备分析示例 → 结果及来源仅属于 A 或公司通用资料，不出现项目 B 的业务数据；A 无可用资料时明确提示不足，不以 B 的资料补充。",
+        "[AC-127] 内置文档模拟解析与预览后人工启用；来源面板显示完整模拟原文并定位对应版本分块。上传二进制可下载原文件；预览明确模拟，不显示为实际提取全文。",
+        "验收输入与步骤：在黄龙项目询问“门禁设备离线问题怎么解决”，快速/深度各一次；打开两条回答的知识来源、全文定位后返回列表。替换/停用文档再回历史；演示无命中、失败、版本不可用及关闭重排。下载上传二进制原文件并核对字节。"
+      ],
+      "technicalChecks": [
+        "[FLOW-108-TC1] 两回答不串来源，",
+        "[FLOW-108-TC2] 关闭返回原对话，",
+        "[FLOW-108-TC3] 关闭重排显示未重排；",
+        "[FLOW-108-TC4] 文档改版/停用后历史仍对应原版本。",
+        "[FLOW-108-TC5] 内置演示文档提供完整模拟原文及定位；",
+        "[FLOW-108-TC6] 用户上传二进制仅保留原文件下载与明确模拟预览，",
+        "[FLOW-108-TC7] 禁止将模拟预览冒充上传全文。",
+        "[FLOW-108-TC8] 测试内置资料全文定位与上传文件下载明确区分，",
+        "[FLOW-108-TC9] 模拟预览不得冠以实际全文。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-108 回答来源与全文"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t009/",
+        "docs/tests/T-009.md",
+        "docs/acceptance/T-009.md",
+        "docs/tests/T-009-impl.md"
+      ],
+      "dependencies": [
+        "T-008"
+      ],
+      "priority": 9,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t009",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "T-010",
+      "title": "办公补充、修改、取消与明确确认办理",
+      "type": "frontend",
+      "description": "实现六类办公示例与版本确认令牌；办理结果只归本对话。业务单元与事务断言办公模块从不写工单，完整工单列表复核交最终集成。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-006",
+      "acceptanceCriteria": [
+        "[AC-040] 物料申请信息不全 → 提示补齐；补齐后先出现确认卡，确认前不显示办理成功。",
+        "[AC-041] 确认办公申请或预订 → 对话显示模拟办理编号和结果；工单列表不新增记录；取消则无办理结果。",
+        "[AC-042] 从历史打开已办理任务 → 信息与结果一致；重复确认不重复办理。",
+        "[AC-043] 选择入职跟踪、制度导航、权限、内存适配、会议室示例 → 均能走到相应结果；无法识别文字显示场景选择而非虚构成功。",
+        "验收输入与步骤：发送“帮我申请一台显示器”，先缺用途再补“办公”；确认卡改数量后尝试旧确认，再确认新版本两次。另取消一次；入职跟踪、考勤制度、权限、内存适配、会议室分别补齐方案字段跑到结果，刷新核对。"
+      ],
+      "technicalChecks": [
+        "[FLOW-103-TC1] 缺字段不生成办理编号，",
+        "[FLOW-103-TC2] 旧版本确认拒绝，",
+        "[FLOW-103-TC3] 重复确认仅一条，",
+        "[FLOW-103-TC4] 事务失败不出现半条成功，",
+        "[FLOW-103-TC5] 取消无工单副作用。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-103 办公确认"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t010/",
+        "docs/tests/T-010.md",
+        "docs/acceptance/T-010.md",
+        "docs/tests/T-010-impl.md"
+      ],
+      "dependencies": [
+        "T-009"
+      ],
+      "priority": 10,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t010",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "T-011",
+      "title": "技能新建编辑、整包导入和版本启停",
+      "type": "frontend",
+      "description": "九项预置技能；新建与ZIP导入入口区分，附属文件保留相对目录，安全ZIP库与大小数量校验、无损映射、有效版本和草稿隔离。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-008",
+      "acceptanceCriteria": [
+        "[AC-044] 新建并编辑技能 → 列表和详情同步；刷新后保存值仍在。",
+        "[AC-084] 通过表单创建技能并下载 ZIP → 包含可阅读的 SKILL.md，名称、描述与执行指引与保存值一致。",
+        "[AC-085] 上传合格技能 ZIP → 可查看文件结构、内容和校验结果；不实际执行附带脚本。缺少必需内容时显示校验失败及原因，不误报成功（校验失败交互为我替你定的）。",
+        "[AC-088] 表单修改可映射内容后切换原文 → 修改仍存在；原文修改同一字段后切回表单 → 对应字段一致，切换本身不保存。",
+        "[AC-089] 导入含附加章节及资源的技能包，修改表单字段再保存导出 → 附加内容与资源保留；原文无法映射时显示提示并保留原文，不静默丢弃内容。",
+        "[AC-090] 输入不符合已选规范的原文并保存 → 显示校验错误且保留草稿，原保存版本不变；修正后可保存并下载一致的 ZIP。",
+        "[AC-091] 新建或导入技能 → 初始为草稿；填写不完整时可暂存，刷新后内容仍在，启用操作提示需修正校验项；修正通过后可启用。",
+        "[AC-092] 已启用技能停用 → 显示已停用且内容保留；再次启用需校验通过，不展示真实执行声明。",
+        "[AC-093] 修改已启用技能并暂存不合格草稿 → 原有效内容和状态不被覆盖；修正并明确应用后有效版本更新。",
+        "[AC-128] 各上传通道分别验证已确认格式、数量与字节限制；等于上限允许，超限显示原因，不影响其他已保存项；刷新后本机已保存文件可访问。",
+        "验收输入与步骤：新建技能编辑SKILL.md并添加文件和文件夹；在独立导入入口上传含未知章节、文本和二进制资源的ZIP，预览后存草稿。双模式修改、导出再导入；错误原文暂存、修正启用、编辑有效版、删除后查看历史快照。"
+      ],
+      "technicalChecks": [
+        "[FLOW-104-TC1] 双模式往返和下载重导入保留未知内容，",
+        "[FLOW-104-TC2] 恶意路径拒绝，",
+        "[FLOW-104-TC3] 校验失败无启用态，",
+        "[FLOW-104-TC4] 删除不抹历史，",
+        "[FLOW-104-TC5] 启用不发生脚本执行。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。",
+        "AC-128分工：AC-128在本任务仅验收技能ZIP及附属文件通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-104 技能包"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t011/",
+        "docs/tests/T-011.md",
+        "docs/acceptance/T-011.md",
+        "docs/tests/T-011-impl.md"
+      ],
+      "dependencies": [
+        "T-010"
+      ],
+      "priority": 11,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t011",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": "",
+      "acceptance_coverage": {
+        "scope": "技能ZIP及附属文件",
+        "method": "AC-128在本任务仅验收技能ZIP及附属文件通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
+      }
+    },
+    {
+      "id": "T-012",
+      "title": "定时计划配置与独立会话模拟运行",
+      "type": "frontend",
+      "description": "北京时间三种计划，保存不建会话，每次有效执行创建独立会话，保留配置快照、运行结果及失败原因，无真实后台调度。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-009",
+      "acceptanceCriteria": [
+        "[AC-049] 创建并修改任务 → 列表与详情一致，刷新保留；缺时间或专家不能保存。",
+        "[AC-050] 启用任务点击模拟执行 → 新增一条有时间和结果的模拟记录；停用后不能执行，旧记录仍可见。",
+        "[AC-063] 定时任务模拟执行申请或预订内容 → 记录提示需要用户确认，不出现办理编号，不新增办公办理结果或工单。",
+        "[AC-080] 同一定时任务连续模拟执行两次 → 产生两条运行记录及两个不同会话，各自保留结果；第二次不继承第一次消息上下文。",
+        "[AC-081] 保存定时任务但未执行 → 不新增空会话；执行后从运行记录打开结果 → 进入对应会话，显示本次配置的专家及项目范围，不进入原有历史会话。",
+        "[AC-082] 配置单次日期时间、重复的多个星期与时间、间隔的开始时间及数值单位并分别保存 → 列表和详情准确展示相应北京时间计划，刷新后配置保留；选择每天或周一至周五时对应星期选中状态一致。",
+        "[AC-083] 重复未选任何星期，或间隔为空、零、负数 → 提示修正且不能保存；修正后可以保存（输入校验为我替你定的）。",
+        "验收输入与步骤：分别保存单次、周一周五09:00、每2小时计划；空星期、零间隔拒绝。启用同一计划模拟两次并打开两个会话，停用后拒绝；内容为会议室预订时只提示用户确认，不产生编号。"
+      ],
+      "technicalChecks": [
+        "[FLOW-105-TC1] 两次动作两会话，",
+        "[FLOW-105-TC2] 事务失败无孤立会话，",
+        "[FLOW-105-TC3] 停用拒绝，",
+        "[FLOW-105-TC4] 申请无自动办理，",
+        "[FLOW-105-TC5] 星期快捷选择无节假日语义，",
+        "[FLOW-105-TC6] 统计与状态一致。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-105 定时配置与手动运行"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t012/",
+        "docs/tests/T-012.md",
+        "docs/acceptance/T-012.md",
+        "docs/tests/T-012-impl.md"
+      ],
+      "dependencies": [
+        "T-011"
+      ],
+      "priority": 12,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t012",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "T-013",
+      "title": "手动运维建单、转派、核实恢复与关闭取消",
+      "type": "frontend",
+      "description": "工单完整状态机、项目人员设备范围、时间线和恢复规则；办公与设备结果分流，覆盖三类员工对话示例及设备引导到手动表单的最终闭环。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-010",
+      "acceptanceCriteria": [
+        "[AC-056] 手动创建设备异常工单 → 列表新增待分派记录，详情展示设备与异常；筛选能找到该记录。",
+        "[AC-057] 分派并开始处理 → 按顺序进入待处理、处理中，每步时间线有记录；未分派不能直接开始。",
+        "[AC-058] 处理中无处理结果点击关闭 → 提示补填；同时满足设备核实和稳定恢复后可直接关闭，无待验收环节，结果和历史仍可查看。",
+        "[AC-059] 从专家引导进入手动创建 → 同样产生运维工单；办公办理完成后工单列表不增加。",
+        "[AC-062] 在新任务分别选择知识问答、设备分析和业务问数示例 → 对话中展示标注模拟的结果；刷新历史可恢复。设备分析后的建单入口打开手动表单，未手动提交前工单列表不新增。",
+        "[AC-108] 选择项目 A → 设备选择仅显示 A 的模拟设备；选择设备创建工单后，详情显示正确项目和设备，不误关联其他项目设备。",
+        "[AC-109] 在设备清单找不到设备时选择临时填写 → 输入设备名称或编号可创建工单，详情显示“待核实”，正式设备清单不自动新增。",
+        "[AC-110] 临时设备工单处于处理中且已填写处理结果，但设备仍待核实 → 关闭被阻止并提示先核实，原填写内容保留。",
+        "[AC-111] 明确核实设备名称或编号后 → 显示已核实及记录；填写处理结果可直接关闭，无需将临时设备加入正式清单；设备已核实但结果为空仍不能关闭。",
+        "[AC-112] 分派负责人 → 仅能选择所属项目人员，详情显示唯一负责人；处理中选择另一负责人并填写原因转派 → 当前负责人更新，状态仍为处理中，时间线保留双方与原因、时间。",
+        "[AC-113] 未选择新负责人或未填原因提交转派 → 提示修正且不改变原分派；已关闭工单不提供转派操作，历史分派和处理记录仍可查看。",
+        "[AC-114] 未结束工单填写原因并确认取消 → 状态变为已取消，列表可按该状态筛选，详情保留原异常、设备及处理历史并显示取消记录，不计作已关闭。",
+        "[AC-115] 取消原因为空或退出确认 → 不改变状态；待核实设备工单可按原因取消，不强制伪造核实或处理结果；已取消后不可分派、转派、开始处理或正常关闭。",
+        "[AC-116] 设备已核实且已填写处理结果，但状态为未恢复 → 不能关闭，仍为处理中；可追加记录或转派，已有内容保留。",
+        "[AC-117] 设备已恢复且设备已核实、处理结果完整 → 可正常关闭并保留结果；误报或重复则填写取消原因进入已取消，不计入正常关闭。",
+        "[AC-118] 处理中工单记录设备暂时恢复 → 保存记录但仍为处理中，关闭操作说明尚需确认稳定恢复；可继续追加记录或转派。",
+        "[AC-119] 将设备状态明确确认为稳定恢复，且设备已核实、处理结果完整 → 允许关闭；状态变化在记录中可追溯（留痕为我替你定的）。",
+        "[AC-130] 处理中修改项目被阻止；此前改项目须重选设备负责人；更换设备后待核实/未恢复，旧记录保留，未重新核实稳定恢复不得关闭。",
+        "验收输入与步骤：设备专家分析后打开手动表单，未提交列表不新增。黄龙项目选择正式/临时设备建单，分派、开始、转派；逐一缺失核实/稳定恢复/结果测试关闭拒绝；暂时恢复保持处理中，稳定恢复后关闭；另一单填原因取消，改设备和项目检查重置。"
+      ],
+      "technicalChecks": [
+        "[FLOW-109-TC1] 越序拒绝、跨项目负责人拒绝、三个关闭条件逐一缺失均拒绝，",
+        "[FLOW-109-TC2] 重复动作不增时间线，",
+        "[FLOW-109-TC3] 转派不丢处理记录，",
+        "[FLOW-109-TC4] 取消不计正常关闭。",
+        "[FLOW-109-TC5] 测试正式/临时设备互换均重置核实恢复且历史不丢，",
+        "[FLOW-109-TC6] 处理中改项目拒绝",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-109 运维工单"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t013/",
+        "docs/tests/T-013.md",
+        "docs/acceptance/T-013.md",
+        "docs/tests/T-013-impl.md"
+      ],
+      "dependencies": [
+        "T-012"
+      ],
+      "priority": 13,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t013",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "T-014",
+      "title": "五模块导航与跨模块持久失败恢复验收",
+      "type": "integration",
+      "description": "完成只有跨模块才可观察的导航、原子保存、失败恢复和边界一致性检查；不得把此任务当作前置业务AC首次验证。 历史T-001—T-006及其passed证据不变；V2为独立模拟交付，不以原型localStorage替代正式实现。",
+      "source_feature": "F-011",
+      "acceptanceCriteria": [
+        "[AC-038] 依次打开五个侧栏模块并刷新 → 标题、选中导航及当前地址一致，无预留空白页。",
+        "[AC-039] 无记录时 → 显示空状态和可用的下一步；失败演示时 → 显示原因和恢复入口。",
+        "[AC-060] 完成知识启用与检索、办公办理、手动建单关闭、定时模拟 → 各环节可达且标注模拟，无办公事项混入工单。",
+        "[AC-061] 保存配置或工单后刷新 → 内容和状态保留；取消未保存修改 → 原值不变。",
+        "[AC-086] 检查侧栏 → 不显示“专家”入口；新任务首页与定时任务创建仍可选择三位专家。",
+        "[AC-087] 检查侧栏及功能入口 → 无独立专家管理、编辑或绑定操作；首页与定时任务表单均可选择三个预置 Agent，默认首页为知识与办公助手。",
+        "验收输入与步骤：依次直达刷新五模块；知识启用→对话来源→办公办理→手动建单关闭→定时运行。双标签修改同一记录、模拟配额失败、处理中刷新、取消未保存编辑；独立测试上下文清理存储后核对初始状态。"
+      ],
+      "technicalChecks": [
+        "[FLOW-101-TC3] 五模块直达刷新可用。",
+        "[FLOW-110-TC1] 保存刷新一致、取消编辑不写入、多标签页 revision 冲突可恢复，",
+        "[FLOW-110-TC2] 配额失败无半成品，",
+        "[FLOW-110-TC3] 浏览器清理后显示初始空/演示数据且不称历史仍在。",
+        "Tester 使用独立浏览器上下文对照已确认 v2 原型和 ui-style，在1440×900、1024×768、390×844核对相关页面、键盘操作、中文输入、滚动与截图；构建不替代视觉验收。",
+        "运行正式V2 simulation adapter及真实IndexedDB；拦截/记录网络证明无真实模型、解析服务、业务系统请求。旧外部服务仅历史记录，不是本任务配置门禁。",
+        "本任务仅修改所述功能和共享集成必需文件；共享组装、类型、样式、存储schema和锁文件按依赖串行修改。每条上述TC由本任务测试目录的对应断言及浏览器记录承接。"
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "需求与验收"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "界面约定"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "2026-12-04 本轮最终确认（Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 六、本地组织与运行"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 2026-12-04 最终确认规则（当前交付）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > 统一本地契约"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "全局视觉系统"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "页面与关键状态"
+        },
+        {
+          "path": "docs/prototypes/v2/app.js",
+          "section": "function render()"
+        },
+        {
+          "path": "docs/decisions.md",
+          "section": "D-V2-006 最终确认：模拟解析与全文查看（2026-12-04，Confirmed）"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-101 登录与导航"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-110 持久化与失败演示"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md",
+        "specification/react-frontend/tech-stack.md",
+        "specification/react-frontend/api-client.md",
+        "specification/react-frontend/mock.md",
+        "specification/react-frontend/style.md",
+        "specification/react-frontend/acceptance.md"
+      ],
+      "write_scope": [
+        "frontend/src/",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/.env.example",
+        "frontend/tsconfig.json",
+        "frontend/vite.config.ts",
+        "frontend/tests/t014/",
+        "docs/tests/T-014.md",
+        "docs/acceptance/T-014.md",
+        "docs/tests/T-014-impl.md"
+      ],
+      "dependencies": [
+        "T-013"
+      ],
+      "priority": 14,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "npm run test -- --run tests/t014",
+          "cwd": "frontend",
+          "expected": "退出码0；本任务所列AC、上传边界与全部TC逐项有结果断言，IndexedDB事务、刷新读回和失败分支通过；缺用例不能视为通过。"
+        },
+        {
+          "command": "npm run type-check && npm run lint && npm run build",
+          "cwd": "frontend",
+          "expected": "退出码0，类型、lint及构建通过。"
+        },
+        {
+          "command": "npm run dev -- --host 127.0.0.1",
+          "cwd": "frontend",
+          "expected": "开发服务就绪后由Tester执行本任务验收输入及technicalChecks浏览器步骤并留证，测试结束停止本轮进程（正常终止）；页面与持久结果一致，无真实外部调用。"
+        }
+      ],
+      "externalServices": [],
+      "status": "pending",
+      "retry_count": 0,
+      "test_doc_status": "pending",
+      "notes": ""
     }
   ]
 }
