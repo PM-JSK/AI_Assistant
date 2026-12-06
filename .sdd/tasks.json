@@ -14,7 +14,7 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-008",
+    "task_id": "T-009",
     "status": "passed",
     "user_confirmation": "好的，继续"
   },
@@ -1168,7 +1168,7 @@
       "status": "passed",
       "retry_count": 1,
       "test_doc_status": "confirmed",
-      "notes": "\n2026-12-05 Tester/root/t008_tests_independent首次主产品对话看不到，独立完善17组文档/16自动测试；最终16均成功收集，在initializeKnowledge缺实现处预期红灯，未作业务验收。测试文档docs/tests/T-008.md和frontend/tests/t008/contracts.test.ts，等待用户确认。\n2026-12-05 用户确认测试清单，dispatch通过；已派Developer /root/t008_implementation 首次实现，保持既有T007 UI与本机数据。\n2026-12-05 初次Developer仅完成knowledge.ts类型且typecheck通过，所有AC未验；同一任务按互不相交范围续派 /root/t008_runtime（types/services/mocks）与 /root/t008_ui（pages），非新任务并行，不计失败。\n2026-12-05 runtime/UI开发交回：T008 16/16、类型lint构建通过；UI上传预览启用和3尺寸自查通过，完整独立验收待执行。原独立Tester复核T007附件基线固定0与自动seed冲突，仅初始化基线后继续断言附件不增加知识，定向1/1通过，测试文档记录。\n2026-12-05 首次独立Tester FAIL1：T008-17卡片缺各库说明/数量且布局偏离原型，表缺分块方式；异步确认启用后Escape不能关闭遮罩。业务T00816/T00715、类型lintbuild、字段检索UI等通过；报告.sdd/test-reports/test-T-008.md。\n2026-12-05 FAIL1修复交回，仅V2KnowledgePage.tsx/knowledge.css：卡片说明/数量/行布局、分块方式列及Escape焦点修正，开发三尺寸精确流程与type/lint/build自查通过，待独立复验。\n2026-12-05 retry1 独立PASS：T00816/T00715、type-check/lint/build全部通过，三尺寸原型/异步启用Escape焦点/导航复验通过，AC051–055、094–107、120/121、128知识通道、131及FLOW106/107覆盖；报告.sdd/test-reports/test-T-008.md，保留首次FAIL。模拟范围，真人IME未验；T009来源面板不在本批。已沉淀来源门禁非空前提与异步弹窗键盘经验；卡片布局一次性偏差不单独沉淀。等待用户验收，不提交或推进T009。\n2026-12-06 用户要求正式前端对齐原型并精修，指定web-design-guidelines；本轮先由Tester /root/v2_visual_audit进行原型对比/规范审查，再定向修复T008及共享T007样式，保持业务规则与后续已确认推荐覆盖。不计用户视觉反馈为验收失败。\n2026-12-06 视觉缺陷复现完成（非任务验收轮次）：独立Tester对比原型与实装发现旧.kb样式污染、知识页布局密度/状态/弹窗等差异，以及项目入口和SOP焦点2个稳定复现。报告.sdd/bug_fix/2026-12-06-visual-alignment.md，复现frontend/tests/visual-alignment/visual-alignment-repro.mjs；派Developer /root/v2_visual_refinement限定pages精修，允许ui-style记录、不改数据逻辑。\n2026-12-06 视觉修复Developer已冻结：项目层级选择、共享SVG/dialog、独立知识CSS、原型各视图密度/排版与dirty确认。自验复现2/2、T00715/T00816、type/lint/build通过，三尺寸无溢出。表格Y333.9/333.9/310.6，待独立复验。\n2026-12-06 原型对齐独立复验PASS：原9项问题/40直接检查、复现2/2、T007/T00831/31、type/lint/build通过，Chrome1440/1024/390。报告.sdd/bug_fix/2026-12-06-visual-alignment.md及reverify证据；新版KB命名空间、SVG、项目级联、dialog焦点和dirty确认验证通过。保留历史FAIL和用户反馈；待视觉认可不提交。1024保存按钮初始可见，成功提示留存时需轻滚；未验Safari/读屏器/真人IME，次级VA12非全完。\n2026-12-06 用户原话“好的，继续”，认可知识库与界面精修，允许按手动流程本地存档并准备T009测试清单。",
+      "notes": "\n2026-12-05 Tester/root/t008_tests_independent首次主产品对话看不到，独立完善17组文档/16自动测试；最终16均成功收集，在initializeKnowledge缺实现处预期红灯，未作业务验收。测试文档docs/tests/T-008.md和frontend/tests/t008/contracts.test.ts，等待用户确认。\n2026-12-05 用户确认测试清单，dispatch通过；已派Developer /root/t008_implementation 首次实现，保持既有T007 UI与本机数据。\n2026-12-05 初次Developer仅完成knowledge.ts类型且typecheck通过，所有AC未验；同一任务按互不相交范围续派 /root/t008_runtime（types/services/mocks）与 /root/t008_ui（pages），非新任务并行，不计失败。\n2026-12-05 runtime/UI开发交回：T008 16/16、类型lint构建通过；UI上传预览启用和3尺寸自查通过，完整独立验收待执行。原独立Tester复核T007附件基线固定0与自动seed冲突，仅初始化基线后继续断言附件不增加知识，定向1/1通过，测试文档记录。\n2026-12-05 首次独立Tester FAIL1：T008-17卡片缺各库说明/数量且布局偏离原型，表缺分块方式；异步确认启用后Escape不能关闭遮罩。业务T00816/T00715、类型lintbuild、字段检索UI等通过；报告.sdd/test-reports/test-T-008.md。\n2026-12-05 FAIL1修复交回，仅V2KnowledgePage.tsx/knowledge.css：卡片说明/数量/行布局、分块方式列及Escape焦点修正，开发三尺寸精确流程与type/lint/build自查通过，待独立复验。\n2026-12-05 retry1 独立PASS：T00816/T00715、type-check/lint/build全部通过，三尺寸原型/异步启用Escape焦点/导航复验通过，AC051–055、094–107、120/121、128知识通道、131及FLOW106/107覆盖；报告.sdd/test-reports/test-T-008.md，保留首次FAIL。模拟范围，真人IME未验；T009来源面板不在本批。已沉淀来源门禁非空前提与异步弹窗键盘经验；卡片布局一次性偏差不单独沉淀。等待用户验收，不提交或推进T009。\n2026-12-06 用户要求正式前端对齐原型并精修，指定web-design-guidelines；本轮先由Tester /root/v2_visual_audit进行原型对比/规范审查，再定向修复T008及共享T007样式，保持业务规则与后续已确认推荐覆盖。不计用户视觉反馈为验收失败。\n2026-12-06 视觉缺陷复现完成（非任务验收轮次）：独立Tester对比原型与实装发现旧.kb样式污染、知识页布局密度/状态/弹窗等差异，以及项目入口和SOP焦点2个稳定复现。报告.sdd/bug_fix/2026-12-06-visual-alignment.md，复现frontend/tests/visual-alignment/visual-alignment-repro.mjs；派Developer /root/v2_visual_refinement限定pages精修，允许ui-style记录、不改数据逻辑。\n2026-12-06 视觉修复Developer已冻结：项目层级选择、共享SVG/dialog、独立知识CSS、原型各视图密度/排版与dirty确认。自验复现2/2、T00715/T00816、type/lint/build通过，三尺寸无溢出。表格Y333.9/333.9/310.6，待独立复验。\n2026-12-06 原型对齐独立复验PASS：原9项问题/40直接检查、复现2/2、T007/T00831/31、type/lint/build通过，Chrome1440/1024/390。报告.sdd/bug_fix/2026-12-06-visual-alignment.md及reverify证据；新版KB命名空间、SVG、项目级联、dialog焦点和dirty确认验证通过。保留历史FAIL和用户反馈；待视觉认可不提交。1024保存按钮初始可见，成功提示留存时需轻滚；未验Safari/读屏器/真人IME，次级VA12非全完。\n2026-12-06 用户原话“好的，继续”，认可知识库与界面精修，允许按手动流程本地存档并准备T009测试清单。\n2026-12-06 已本地存档1c7b5d9，codex/main，22文件含知识库实现/共享UI精修/测试和验收手册；未推送。既有PRD/技术方案/原型/ui-style改动未混入本任务代码存档。",
       "acceptance_coverage": {
         "scope": "知识库上传",
         "method": "AC-128在本任务仅验收知识库上传通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
@@ -1251,6 +1251,10 @@
         {
           "path": "docs/tech-spec.md",
           "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-108 回答来源与全文"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "T-009 来源快照、版本类型与阶段推进契约（实现细化，2026-12-06）"
         }
       ],
       "rules_files": [
@@ -1273,7 +1277,8 @@
         "frontend/tests/t009/",
         "docs/tests/T-009.md",
         "docs/acceptance/T-009.md",
-        "docs/tests/T-009-impl.md"
+        "docs/tests/T-009-impl.md",
+        "docs/version-history.md"
       ],
       "dependencies": [
         "T-008"
@@ -1298,10 +1303,11 @@
         }
       ],
       "externalServices": [],
-      "status": "pending",
-      "retry_count": 0,
-      "test_doc_status": "pending",
-      "notes": ""
+      "status": "passed",
+      "retry_count": 1,
+      "test_doc_status": "confirmed",
+      "notes": "\n2026-12-06 Tester /root/t009_test_design准备清单时发现来源DTO/版本contentKind/故障入口/阶段推进缺口；Solution Designer /root/t009_contracts仅细化techspec第213行起，兼容T007/T008，需求不变。待Tester完成测试后交用户确认。\n2026-12-06 独立Tester /root/t009_test_design已完成docs/tests/T-009.md、16服务测试/5UI清单及故障宿主，9AC与9TC完整映射；16收集4通过12预期红灯0跳过，UI脚本仅语法检查，业务未实现未验收。FLOW108缺口全部由方案细化解决，无新体验取舍，等待用户清单确认。\n2026-12-06 用户批准测试清单，dispatch通过，派Developer /root/t009_runtime（types/services/mocks）与 /root/t009_ui（pages）实现同一T009的互不相交范围，原型精修风格保持。\n2026-12-06 runtime/UI交回冻结：T00916/T007+T00831通过，type/lint/build通过；开发UI三尺寸脚本通过、上传PDF18字节下载一致，截图已目视。测试者仅修正原脚本专家hover/异步等待前置，断言未放宽；待正式独立验收。\n2026-12-06 首次独立验收FAIL1：AC067/068与TC4旧历史兼容两分支（legacy空sources仍显示打开知识库、有有效旧sources不渲染无法查看存量版本）。复现T009-AC067-068-legacy-repro.test.ts 2失败；新路径47测试/三尺寸UI/类型lintbuild通过。报告.sdd/test-reports/test-T-009.md。手机展开菜单按钮直接Escape不关闭属基线存量问题，单列不计本轮。\n2026-12-06 FAIL1定点修复交回：仅V2Answer与V2SourcesPanel，legacy空隐藏、有有效来源保留阅读，精确版本校验不重检索。开发复现2/2与三尺寸正常UI、type/lint/build通过，待独立复验。\n2026-12-06 retry1独立PASS：旧空来源隐藏、旧有效来源按原版本读取与高亮、缺失/不符拒绝、三尺寸还焦通过；49/49去重回归与type/lint/build通过（首次15因Tester5199占用未执行，清自有服务后15/15补过，无业务断言失败）。AC064–071/127、FLOW108 TC1–9、UI01–05满足，原FAIL保留。报告.sdd/test-reports/test-T-009.md，手册F007补充。已沉淀逐字段降级/版本+块ID还焦；未验真人IME/其他浏览器/读屏器，手机菜单按钮直接Escape存量问题未修。等待用户认可不提交。\n2026-12-06 用户原话“好的，继续”，认可T009并允许本地存档、准备T010清单。",
+      "test_doc_confirmation": "2026-12-06 用户原话：好的，继续（确认T009测试清单并开始开发）"
     },
     {
       "id": "T-010",

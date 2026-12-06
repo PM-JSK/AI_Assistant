@@ -5,8 +5,8 @@ export const defaultV2Fixtures:V2Fixtures={
  experts:['知识与办公助手','设备分析专家','运营分析专家'].map((name,i)=>({id:'expert-'+i,name})),
  projects:['黄龙风景区智慧景区项目','海鹰科技园智慧园区项目'].map((name,i)=>({id:'project-'+i,name})),
  scenarios:prompts.flatMap((list,i)=>list.map((prompt,j)=>({id:`scenario-${i}-${j}`,expertId:'expert-'+i,prompt,kind:(['knowledge','device','business'] as const)[i]}))),
- knowledge:[{id:'company-guide',company:true,projectIds:[],enabled:true,text:'模拟制度：考勤异常请联系部门负责人；入职请准备材料并确认到岗日期。'},{id:'device-guide',company:false,projectIds:['project-0'],enabled:true,text:'模拟排查：检查供电、网络连接与设备日志，确认恢复后持续观察。'},{id:'device-b',company:false,projectIds:['project-1'],enabled:true,text:'海鹰模拟排查：检查控制器供电与交换机端口。'}],
+ knowledge:[{id:'company-guide',company:true,projectIds:[],enabled:true,text:'示例制度：考勤异常请联系部门负责人；入职请准备材料并确认到岗日期。'},{id:'device-guide',company:false,projectIds:['project-0'],enabled:true,text:'示例资料 · 门禁与摄像头设备排查\n\n门禁设备离线时，先检查供电、网络连接与控制器日志，记录现场现象和时间。\n\n摄像头频繁掉线时，逐项核对交换机端口、供电和链路状态。以上为资料中的示例步骤，未读取实际设备状态。\n\n复核与记录\n确认恢复后持续观察，保存处理记录；仍有异常时交负责人员进一步核实。'},{id:'device-b',company:false,projectIds:['project-1'],enabled:true,text:'海鹰示例排查：检查控制器供电与交换机端口。'}],
  sales:['project-0','project-1'].flatMap((projectId,i)=>['2026年11月','本月','上月','本季度','近六个月'].flatMap(period=>['销量','销售额','出货量'].map(metric=>({projectId,period,metric,value:(i+1)*120,unit:metric==='销售额'?'元':'台'}))))
 };
 
-export const defaultKnowledgeFixtures:import('../../types/knowledge').KnowledgeFixtures={libraries:['公司制度库','流程规范库','产品资料库','行业领域知识库','项目案例库','设备说明与协议库','政策法规库','最佳实践与案例库'].map((name,i)=>({id:'library-'+i,name})),documents:[],uploadText:'模拟资料：制度 验收 维护 流程。',parseFailures:[]};
+export const defaultKnowledgeFixtures:import('../../types/knowledge').KnowledgeFixtures={libraries:['公司制度库','流程规范库','产品资料库','行业领域知识库','项目案例库','设备说明与协议库','政策法规库','最佳实践与案例库'].map((name,i)=>({id:'library-'+i,name})),documents:[],uploadText:'预设预览：制度 验收 维护 流程。以下为预设内容，未提取上传文件全文。',parseFailures:[]};

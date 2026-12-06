@@ -1,4 +1,5 @@
 import type {Request, Result} from './v2';
+export type ContentKind='builtin'|'upload_preview'|'legacy_unknown';
 export interface Scope {company:boolean;projectIds:string[]}
 export interface RetrievalConfig {mode:'fulltext'|'vector'|'hybrid';topK:number;threshold:number;vectorWeight:number;rerank:boolean}
 export type ChunkConfig = {strategy:'general';size:number;overlap:number}|{strategy:'hierarchical'}|{strategy:'parentChild';parentSize:number;childSize:number}|{strategy:'table';rows:number;repeatHeader:boolean};
@@ -7,7 +8,7 @@ export interface Field {id:string;libraryId:string;name:string;type:'text'|'numb
 export type FieldValues=Record<string,string|number|null>;
 export interface KnowledgeDocument {id:string;libraryId:string;name:string;revision:number;status:'parsing'|'failed'|'pending'|'enabled'|'disabled';retrievalEnabled:boolean;activeVersionId:string|null;candidateVersionId:string|null;scope:Scope;tags:string[];fieldValues:FieldValues;error_code:string|null}
 export interface KnowledgeChunk {id:string;start:number;end:number;text:string}
-export interface KnowledgeVersion {id:string;docId:string;revision:number;fullText:string;config:ChunkConfig;scope:Scope;chunks:KnowledgeChunk[];previewRevision:number|null;original:{name:string;type:string;bytes:number};simulation:true}
+export interface KnowledgeVersion {contentKind:ContentKind;id:string;docId:string;revision:number;fullText:string;config:ChunkConfig;scope:Scope;chunks:KnowledgeChunk[];previewRevision:number|null;original:{name:string;type:string;bytes:number};simulation:true}
 export interface DocumentDetail {document:KnowledgeDocument;activeVersion:KnowledgeVersion|null;candidateVersion:KnowledgeVersion|null}
 export interface UploadItem {index:number;name:string;docId:string|null;versionId:string|null;status:'pending'|'failed';error_code:string|null;message:string|null}
 export interface KnowledgeFixtures {libraries:{id:string;name:string}[];documents:{id:string;libraryId:string;name:string;scope:Scope;text:string;enabled:boolean}[];uploadText:string;parseFailures:string[]}

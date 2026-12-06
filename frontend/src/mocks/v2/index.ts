@@ -1,12 +1,18 @@
 import {createKnowledgeAdapter,searchState,inScope} from './knowledge';
-import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer} from '../../types/v2';
+import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer,AnswerSources,AnswerSource,KnowledgeHit,RunStageId} from '../../types/v2';
 import {demoCredentials} from './fixtures';
 const fail=(code:string,message:string):never=>{throw Object.assign(new Error(message),{code})};
 const need=<T,>(value:T|undefined):T=>value??fail('NOT_FOUND','记录不存在，请重新读取');
 const revision=(value:{revision:number},expected:number)=>{if(value.revision!==expected)fail('REVISION_CONFLICT','内容已更新，请重新读取后重试')};
 const attachmentDto=(a:Attachment):Attachment=>({id:a.id,name:a.name,type:a.type,bytes:a.bytes,status:a.status,ownerTaskId:a.ownerTaskId,draftId:a.draftId});
 const runDto=(r:Run):Run=>({id:r.id,taskId:r.taskId,messageId:r.messageId,status:r.status,steps:r.steps,answer:r.answer,error_code:r.error_code,retryable:r.retryable,revision:r.revision});
-export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dependencies):V2Services{
+const knowledgeHit=(h:KnowledgeHit):KnowledgeHit=>({libraryId:h.libraryId,docId:h.docId,versionId:h.versionId,chunkId:h.chunkId,text:h.text,score:h.score,rank:h.rank,...(h.rerankScore===undefined?{}:{rerankScore:h.rerankScore}),...(h.rerankRank===undefined?{}:{rerankRank:h.rerankRank})});
+const isKnowledgeHit=(value:unknown):value is KnowledgeHit=>{
+ if(!value||typeof value!=='object')return false;const h=value as Record<string,unknown>;
+ return ['libraryId','docId','versionId','chunkId','text'].every(key=>typeof h[key]==='string')&&typeof h.score==='number'&&Number.isFinite(h.score)&&typeof h.rank==='number'&&Number.isInteger(h.rank)&&h.rank>0&&
+  (h.rerankScore===undefined||typeof h.rerankScore==='number'&&Number.isFinite(h.rerankScore))&&(h.rerankRank===undefined||typeof h.rerankRank==='number'&&Number.isInteger(h.rerankRank)&&h.rerankRank>0);
+};
+export function createSimulationAdapter({repository,fixtures,clock,faults,runProgress}:V2Dependencies):V2Services{
  const knowledge=createKnowledgeAdapter({repository,fixtures,clock,faults});
  const owner=crypto.randomUUID(),id=()=>crypto.randomUUID(),time=()=>new Date(clock.now()).toISOString();
  const wrap=async<T,>(p:Request,operation:()=>Promise<T>):Promise<Result<T>>=>{
@@ -19,27 +25,114 @@ export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dep
  },()=>faults?.consume(p.requestId,'beforeCommit')));
  const config=(expertId:string,projectId:string|null,mode:Mode)=>{if(!fixtures.experts.some(e=>e.id===expertId)||(projectId&&!fixtures.projects.some(p=>p.id===projectId))||!['quick','deep'].includes(mode))fail('VALIDATION','请选择有效专家、项目和模式')};
  const draft=(s:State,expertId:string,projectId:string|null,mode:Mode)=>{config(expertId,projectId,mode);const d:Draft={id:id(),taskId:null,expertId,projectId,mode,text:'',attachmentIds:[],revision:1};s.drafts[d.id]=d;return d};
- const execute=async(runId:string)=>{
+ const steps=():Run['steps']=>[
+  {id:'scope',label:'检查问题与范围',status:'running'},
+  {id:'retrieve',label:'检索与排序',status:'pending'},
+  {id:'compose',label:'整理结果',status:'pending'},
+ ];
+ // Keep execution ownership separate from request deduplication: replaying a committed
+ // send/retry must never launch the same stages a second time.
+ const started=new Set<string>();
+ const execute=async(runId:string,requestId:string)=>{
+  const executionKey=runId+':'+requestId;if(started.has(executionKey))return;started.add(executionKey);
+  let expectedRevision:number|undefined;
+  const advance=async(change:(s:State,r:State['runs'][string])=>void)=>{
+   const next=await repository.transact(s=>{
+    const r=s.runs[runId];
+    if(!r||r.status!=='processing'||r.owner!==owner||r.requestId!==requestId||r.revision!==expectedRevision)return null;
+    change(s,r);r.revision++;return r.revision;
+   });
+   if(next===null)return false;expectedRevision=next;return true;
+  };
+  const stage=async(stageId:RunStageId)=>{await runProgress?.beforeStage({requestId,runId,stageId})};
+  const markFailed=(r:Run,code:string,stageId:RunStageId)=>{
+   r.status='failed';r.error_code=code;r.retryable=true;r.answer=null;
+   r.steps=r.steps.map(step=>({...step,status:step.id===stageId?'failed':step.status==='pending'||step.status==='running'?'skipped':step.status}));
+  };
   try {
-   const initial=await repository.read(),snapshot=need(initial.runs[runId]),task=initial.tasks[snapshot.taskId];
-   const sources=searchState(initial,{query:initial.messages[snapshot.messageId].text.match(/入职|考勤|制度|门禁|摄像头|设备/g)?.join(' ')??initial.messages[snapshot.messageId].text,projectId:task.projectId??undefined}).hits;await clock.sleep(250);
-   await repository.transact(s=>{
-    const r=s.runs[runId];if(!r||r.status!=='processing'||r.revision!==snapshot.revision||r.owner!==owner)return;
-    try{faults?.consume(r.requestId,'runBeforeComplete')}catch{r.status='failed';r.error_code='INVALID_STATE';r.retryable=true;r.revision++;return}
-    const m=s.messages[r.messageId],t=s.tasks[r.taskId],history=Object.values(s.messages).filter(x=>x.taskId===t.id).map(x=>x.text).join(' ');
-    const scenario=fixtures.scenarios.find(x=>x.id===r.scenarioId)??fixtures.scenarios.find(x=>x.prompt===m.text);
-    const kind=scenario?.kind??(/销量|销售|出货/.test(history)?'business':/设备|门禁|摄像头|项目/.test(m.text)?'device':/考勤|入职|制度/.test(m.text)?'knowledge':null);
-    const a:Answer={id:id(),text:'请选择推荐场景后继续，本轮仅提供模拟演示。',simulation:true,scope:{company:!t.projectId,projectIds:t.projectId?[t.projectId]:[]},sources:[],data:null};
-    if(kind==='device'&&!t.projectId)a.text='请先选择项目，再进行设备或项目分析。';
+   const initial=await repository.read(),run=initial.runs[runId];
+   if(!run||run.status!=='processing'||run.owner!==owner||run.requestId!==requestId)return;
+   expectedRevision=run.revision;
+   await stage('scope');
+   const message=need(initial.messages[run.messageId]),task=need(initial.tasks[run.taskId]);
+   const history=Object.values(initial.messages).filter(x=>x.taskId===task.id).map(x=>x.text).join(' ');
+   const scenario=fixtures.scenarios.find(x=>x.id===run.scenarioId)??fixtures.scenarios.find(x=>x.prompt===message.text);
+   const kind=scenario?.kind??(/销量|销售|出货/.test(history)?'business':/设备|门禁|摄像头|项目/.test(message.text)?'device':/考勤|入职|制度/.test(message.text)?'knowledge':null);
+   const office=/申请|预订会议室/.test(message.text)||kind==='office';
+   const usesKnowledge=!office&&(kind==='knowledge'||kind==='device'&&!!task.projectId);
+   const answerId=id(),scope={company:!task.projectId,projectIds:task.projectId?[task.projectId]:[]};
+   const base={answerId,taskId:task.id,runId,scope};
+   let snapshot:AnswerSources={...base,kind:'none',query:null,queryId:null,configs:[],hits:[],error:null};
+   if(!await advance((_s,r)=>{r.steps[0].status='completed';r.steps[1].status=usesKnowledge?'running':'skipped'}))return;
+   if(usesKnowledge){
+    await stage('retrieve');
+    const state=await repository.read();
+    const query=message.text.match(/入职|考勤|制度|门禁|摄像头|设备/g)?.join(' ')??message.text.trim();
+    const queryId=id();
+    snapshot={...base,kind:'knowledge',status:'empty',query,queryId,
+     configs:Object.values(state.libraries).map(l=>({libraryId:l.id,libraryName:l.name,revision:l.revision,config:structuredClone(l.config)})),hits:[],error:null};
+    try {
+     const found=searchState(state,{query,projectId:task.projectId??undefined},{queryId,beforeCandidates:()=>{
+      try{faults?.consume(requestId,'knowledgeSearch')}catch{fail('RETRIEVAL_FAILED','知识检索失败，请重新尝试。')}
+     }});
+     snapshot.hits=found.hits.map((h):AnswerSource=>{
+      const doc=need(state.documents[h.docId]),version=need(state.versions[h.versionId]);
+      const chunk=need(version.chunks.find(c=>c.id===h.chunkId));
+      return {...knowledgeHit(h),libraryName:need(state.libraries[h.libraryId]).name,documentName:doc.name,start:chunk.start,end:chunk.end,scope:structuredClone(version.scope),contentKind:version.contentKind};
+     });
+     snapshot.status=snapshot.hits.length?'hit':'empty';
+    }catch(error){
+     if((error as {code?:string}).code!=='RETRIEVAL_FAILED')throw error;
+     snapshot.status='failed';snapshot.hits=[];snapshot.error={code:'RETRIEVAL_FAILED',message:'知识检索失败，请重新尝试。'};
+     const failedSnapshot=structuredClone(snapshot);
+     await advance((s,r)=>{
+      markFailed(r,'RETRIEVAL_FAILED','retrieve');
+      r.answer={id:answerId,text:'示例数据 · 知识检索失败，尚未生成分析结果。请重试；可打开知识库查看本次失败状态。',simulation:true,scope,sources:[],data:null,retrieval:{kind:'knowledge',status:'failed'}};
+      s.answerSources[answerId]=failedSnapshot;
+     });return;
+    }
+    if(!await advance((_s,r)=>{r.steps[1].status='completed'}))return;
+   }
+   // The existing, single wait remains after retrieval and before composing. All
+   // additional observable stage holds are injected and outside transactions.
+   await clock.sleep(250);
+   if(!await advance((_s,r)=>{r.steps[2].status='running'}))return;
+   await stage('compose');
+   const savedSources=structuredClone(snapshot);
+   await advance((s,r)=>{
+    try{faults?.consume(requestId,'runBeforeComplete')}catch{markFailed(r,'INVALID_STATE','compose');return}
+    if(savedSources.hits.some(h=>{
+     const doc=s.documents[h.docId],version=s.versions[h.versionId];
+     return !doc?.retrievalEnabled||doc.activeVersionId!==h.versionId||!version||!inScope(doc.scope,task.projectId)||!inScope(version.scope,task.projectId);
+    })){markFailed(r,'SOURCE_UNAVAILABLE','compose');return}
+    const answer:Answer={id:answerId,text:'请选择推荐场景后继续，本轮提供示例数据。',simulation:true,scope,sources:[],data:null,retrieval:{kind:'none'}};
+    if(office)answer.text='办公办理暂未开放，当前没有提交申请或预订。';
+    else if(kind==='device'&&!task.projectId)answer.text='请先选择项目，再进行设备或项目分析。';
     else if(kind==='business'){
      const metric=history.match(/销售额|销量|出货量/)?.[0],period=history.match(/\d{4}年\d{1,2}月|近六个月|本季度|季度|本月|上月/)?.[0];
-     if(!metric||!period)a.text='请明确统计指标（销量、销售额或出货量）和时间范围。';
-     else {const rows=fixtures.sales.filter(x=>(!t.projectId||x.projectId===t.projectId)&&x.metric===metric&&x.period===period);a.data=rows.length?rows:null;a.text=rows.length?`模拟分析 · ${t.projectId?fixtures.projects.find(p=>p.id===t.projectId)?.name:'公司级'} · ${period} · ${metric}合计 ${rows.reduce((v,x)=>v+x.value,0)} ${rows[0].unit}。未读取真实业务系统或附件。`:'当前范围和时间暂无模拟数据，请选择示例时间范围。'}
-    } else if(/申请|预订会议室/.test(m.text)){a.text='办公办理暂未开放，当前没有提交申请或预订。';} else if(kind==='knowledge'||kind==='device'){if(sources.some(h=>{const d=s.documents[h.docId];return !d?.retrievalEnabled||d.activeVersionId!==h.versionId||!inScope(s.versions[h.versionId].scope,t.projectId)})){r.status='failed';r.error_code='SOURCE_UNAVAILABLE';r.retryable=true;r.answer=null;r.revision++;return}const rows=sources;a.text=rows.length?'模拟答复：'+rows.map(k=>k.text).join('\n'):'当前项目暂无可用资料，请补充资料后重试。';a.sources=rows;if(rows.length)a.data={summary:a.text}}
-    if(m.attachmentIds.length)a.text+=' 附件已本地保存；解析与分析为模拟，未读取实际全文。';
-    r.answer=a;r.status='completed';r.steps=[{id:'simulate',label:'模拟范围检查与结果生成',status:'completed'}];r.revision++;
+     if(!metric||!period)answer.text='请明确统计指标（销量、销售额或出货量）和时间范围。';
+     else {const rows=fixtures.sales.filter(x=>(!task.projectId||x.projectId===task.projectId)&&x.metric===metric&&x.period===period);answer.data=rows.length?rows:null;answer.text=rows.length?`示例数据 · ${task.projectId?fixtures.projects.find(p=>p.id===task.projectId)?.name:'公司级'} · ${period} · ${metric}合计 ${rows.reduce((v,x)=>v+x.value,0)} ${rows[0].unit}。未读取真实业务系统或附件。`:'当前范围和时间暂无示例数据，请选择示例时间范围。'}
+    }else if(savedSources.kind==='knowledge'){
+     answer.retrieval={kind:'knowledge',status:savedSources.status};
+     answer.sources=savedSources.hits.map(knowledgeHit);
+     if(!savedSources.hits.length)answer.text='当前范围内暂无可用资料，请补充资料后重试。';
+     else {
+      const evidence=savedSources.hits.map((h,i)=>`${i+1}. ${h.documentName}：${h.text}`).join('\n');
+      answer.text=message.mode==='deep'
+       ?`示例数据\n\n分析\n已按当前项目范围检索启用资料，共找到 ${savedSources.hits.length} 个相关分块。以下内容仅整理这些资料，尚未检查真实设备或业务系统，不能据此确认实际故障原因。\n\n依据\n${evidence}\n\n建议\n示例建议：按所列资料逐项核对现场情况，记录检查结果；若仍无法确认原因，补充实际信息并由负责人员复核。`
+       :`示例数据 · 资料要点\n${savedSources.hits.map(h=>h.text.trim().slice(0,180)).join('\n')}\n可打开知识库查看对应依据。`;
+      answer.data={summary:answer.text};
+     }
+    }
+    if(message.attachmentIds.length)answer.text+=' 附件已本地保存；分析使用示例数据，未读取实际全文。';
+    r.answer=answer;r.status='completed';r.steps[2].status='completed';
+    s.answerSources[answerId]=savedSources;
    });
-  }catch{/* A closed page leaves the persisted run recoverable on next startup. */}
+  }catch(error){
+   // If the page/database has closed this write also fails; its persisted run is
+   // recovered by resumePending. Otherwise expose the failure instead of hanging.
+   try{await advance((_s,r)=>{const current=r.steps.find(step=>step.status==='running')?.id as RunStageId|undefined;markFailed(r,(error as {name?:string}).name==='QuotaExceededError'?'STORAGE_FULL':'INVALID_STATE',current??'compose')})}catch{/* Next startup marks the unfinished run interrupted. */}
+  }
  };
  const svc:V2Services={
  ...knowledge,
@@ -72,15 +165,22 @@ export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dep
    if(!s.tasks[taskId])s.tasks[taskId]={id:taskId,title:p.text.trim().slice(0,40),expertId:d.expertId,projectId:d.projectId,revision:1,updatedAt:time()};
    else{s.tasks[taskId].revision++;s.tasks[taskId].updatedAt=time()}
    s.messages[messageId]={id:messageId,taskId,runId,text:p.text.trim(),mode:p.mode,attachmentIds:p.attachmentIds,createdAt:time()};
-   s.runs[runId]={id:runId,taskId,messageId,status:'processing',steps:[],answer:null,error_code:null,retryable:false,revision:1,requestId:p.requestId,scenarioId:p.scenarioId,owner};
+   s.runs[runId]={id:runId,taskId,messageId,status:'processing',steps:steps(),answer:null,error_code:null,retryable:false,revision:1,requestId:p.requestId,scenarioId:p.scenarioId,owner};
    p.attachmentIds.forEach(a=>{s.attachments[a].ownerTaskId=taskId;s.attachments[a].draftId=null});
    d.taskId=taskId;d.text='';d.attachmentIds=[];d.mode=p.mode;d.revision++;return {taskId,messageId,runId};
-  });if(result.data)void execute(result.data.runId);return result;
+  });if(result.data)void execute(result.data.runId,p.requestId);return result;
  },
+ readSources:p=>wrap(p,async()=>{
+  const state=await repository.read(),snapshot=state.answerSources[p.answerId];
+  if(snapshot)return structuredClone(snapshot);
+  const run=need(Object.values(state.runs).find(r=>r.answer?.id===p.answerId));
+  const answer=run.answer!;
+  return {answerId:answer.id,taskId:run.taskId,runId:run.id,scope:structuredClone(answer.scope),kind:'legacy',status:'unknown',query:null,queryId:null,configs:null,hits:(answer.sources as unknown[]).filter(isKnowledgeHit).map(knowledgeHit),error:null};
+ }),
  readRun:p=>wrap(p,async()=>runDto(need((await repository.read()).runs[p.runId]))),
  listTasks:async p=>{let total=0;const r=await wrap(p,async()=>{if(!Number.isInteger(p.page)||p.page<1||!Number.isInteger(p.page_size)||p.page_size<1||p.page_size>100)fail('VALIDATION','分页参数无效');const all=Object.values((await repository.read()).tasks).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));total=all.length;return {items:all.slice((p.page-1)*p.page_size,p.page*p.page_size)}});return {...r,pagination:{page:p.page,page_size:p.page_size,total}}},
  readTask:p=>wrap(p,async()=>{const s=await repository.read();return {task:need(s.tasks[p.taskId]),messages:Object.values(s.messages).filter(m=>m.taskId===p.taskId),runs:Object.values(s.runs).filter(r=>r.taskId===p.taskId).map(runDto),draft:need(Object.values(s.drafts).find(d=>d.taskId===p.taskId))}}),
- resumePending:p=>write(p,s=>{const interruptedRunIds:string[]=[];Object.values(s.runs).forEach(r=>{if(r.status==='processing'&&r.owner!==owner){r.status='interrupted';r.retryable=true;r.error_code='INTERRUPTED';r.revision++;interruptedRunIds.push(r.id)}});return {interruptedRunIds}}),
- retryRun:async p=>{const result=await write(p,s=>{const r=need(s.runs[p.runId]);revision(r,p.expectedRevision);if(!['failed','interrupted'].includes(r.status))fail('INVALID_STATE','当前运行不可重试');r.status='processing';r.error_code=null;r.retryable=false;r.revision++;r.owner=owner;r.requestId=p.requestId;return {taskId:r.taskId,messageId:r.messageId,runId:r.id}});if(result.data)void execute(result.data.runId);return result}
+ resumePending:p=>write(p,s=>{const interruptedRunIds:string[]=[];Object.values(s.runs).forEach(r=>{if(r.status==='processing'&&r.owner!==owner){r.status='interrupted';r.steps=r.steps.map(step=>({...step,status:step.status==='running'?'interrupted':step.status==='pending'?'skipped':step.status}));r.retryable=true;r.error_code='INTERRUPTED';r.revision++;interruptedRunIds.push(r.id)}});return {interruptedRunIds}}),
+ retryRun:async p=>{const result=await write(p,s=>{const r=need(s.runs[p.runId]);revision(r,p.expectedRevision);if(!['failed','interrupted'].includes(r.status))fail('INVALID_STATE','当前运行不可重试');r.status='processing';r.steps=steps();r.answer=null;r.error_code=null;r.retryable=false;r.revision++;r.owner=owner;r.requestId=p.requestId;return {taskId:r.taskId,messageId:r.messageId,runId:r.id}});if(result.data)void execute(result.data.runId,p.requestId);return result}
  };return svc;
 }
