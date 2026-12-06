@@ -1,7 +1,8 @@
+import {createScheduleAdapter,syncScheduleRun} from './schedules';
 import {createSkillAdapter} from './skills';
 import {createOfficeOperations,officeSignature,isOfficeKnowledgeQuestion} from './office';
 import {createKnowledgeAdapter,searchState,inScope} from './knowledge';
-import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer,AnswerSources,AnswerSource,KnowledgeHit,RunStageId} from '../../types/v2';
+import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer,AnswerSources,AnswerSource,KnowledgeHit,RunStageId,SchedulePersistenceError} from '../../types/v2';
 import {demoCredentials} from './fixtures';
 const fail=(code:string,message:string):never=>{throw Object.assign(new Error(message),{code})};
 const need=<T,>(value:T|undefined):T=>value??fail('NOT_FOUND','记录不存在，请重新读取');
@@ -37,39 +38,47 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
  // Keep execution ownership separate from request deduplication: replaying a committed
  // send/retry must never launch the same stages a second time.
  const started=new Set<string>();
+ // A failed failure-write cannot be reported through persisted run state. Keep
+ // delivery warnings local to this service owner until reload/recovery.
+ const persistenceErrors=new Map<string,SchedulePersistenceError>();
  const execute=async(runId:string,requestId:string)=>{
   const executionKey=runId+':'+requestId;if(started.has(executionKey))return;started.add(executionKey);
   let expectedRevision:number|undefined;
+  let scheduleOrigin=false,lastRunTime=0,recovering=false;
   const advance=async(change:(s:State,r:State['runs'][string])=>void,beforeCommit?:()=>void)=>{
    const next=await repository.transact(s=>{
     const r=s.runs[runId];
     if(!r||r.status!=='processing'||r.owner!==owner||r.requestId!==requestId||r.revision!==expectedRevision)return null;
-    change(s,r);r.revision++;return r.revision;
+    if(r.origin==='schedule'&&!recovering){const n=clock.now();if(!Number.isFinite(n)||!Number.isFinite(new Date(n).getTime()))fail('INVALID_STATE','当前时间不可用');lastRunTime=n;}
+    change(s,r);if(r.origin==='schedule')syncScheduleRun(s,r,lastRunTime);r.revision++;return r.revision;
    },beforeCommit);
    if(next===null)return false;expectedRevision=next;return true;
   };
   const stage=async(stageId:RunStageId)=>{await runProgress?.beforeStage({requestId,runId,stageId})};
   const markFailed=(r:Run,code:string,stageId:RunStageId)=>{
-   r.status='failed';r.error_code=code;r.retryable=true;r.answer=null;
+   r.status='failed';r.error_code=code;r.retryable=!scheduleOrigin;r.answer=null;
    r.steps=r.steps.map(step=>({...step,status:step.id===stageId?'failed':step.status==='pending'||step.status==='running'?'skipped':step.status}));
   };
   try {
    const initial=await repository.read(),run=initial.runs[runId];
    if(!run||run.status!=='processing'||run.owner!==owner||run.requestId!==requestId)return;
    expectedRevision=run.revision;
+   scheduleOrigin=run.origin==='schedule';lastRunTime=Date.parse(initial.scheduleRuns[runId]?.startedAt??'1970-01-01T00:00:00.000Z');
    await stage('scope');
    const message=need(initial.messages[run.messageId]),task=need(initial.tasks[run.taskId]);
    const history=Object.values(initial.messages).filter(x=>x.taskId===task.id).map(x=>x.text).join(' ');
    const scenario=fixtures.scenarios.find(x=>x.id===run.scenarioId)??fixtures.scenarios.find(x=>x.prompt===message.text);
    const kind=scenario?.kind??(task.expertId===officeExpertId&&isOfficeKnowledgeQuestion(message.text)?'knowledge':/销量|销售|出货/.test(history)?'business':/设备|门禁|摄像头|项目/.test(message.text)?'device':/考勤|入职|制度/.test(message.text)?'knowledge':null);
    const officeIntent=run.officeIntent;
-   const usesKnowledge=!officeIntent&&(kind==='knowledge'||kind==='device'&&!!task.projectId);
+   const scheduleConfirmation=scheduleOrigin&&/申请|预订|预约|订会议|创建工单|建单/.test(message.text);
+   const usesKnowledge=!scheduleConfirmation&&!officeIntent&&(kind==='knowledge'||kind==='device'&&!!task.projectId);
    const answerId=id(),scope={company:!task.projectId,projectIds:task.projectId?[task.projectId]:[]};
    const base={answerId,taskId:task.id,runId,scope};
    let snapshot:AnswerSources={...base,kind:'none',query:null,queryId:null,configs:[],hits:[],error:null};
    if(!await advance((_s,r)=>{r.steps[0].status='completed';r.steps[1].status=usesKnowledge?'running':'skipped'}))return;
    if(usesKnowledge){
     await stage('retrieve');
+    if(scheduleOrigin){const initialized=await knowledge.initializeKnowledge({requestId:requestId+':scheduleKnowledge'});if(!initialized.success)fail(initialized.error_code??'INVALID_STATE','模拟资料初始化失败');}
     const state=await repository.read();
     const query=message.text.match(/入职|考勤|制度|门禁|摄像头|设备/g)?.join(' ')??message.text.trim();
     const queryId=id();
@@ -110,7 +119,8 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
      return !doc?.retrievalEnabled||doc.activeVersionId!==h.versionId||!version||!inScope(doc.scope,task.projectId)||!inScope(version.scope,task.projectId);
     })){markFailed(r,'SOURCE_UNAVAILABLE','compose');return}
     const answer:Answer={id:answerId,text:'请选择推荐场景后继续，本轮提供示例数据。',simulation:true,scope,sources:[],data:null,retrieval:{kind:'none'}};
-    if(officeIntent){
+    if(scheduleConfirmation){answer.text='模拟提示：需要用户前往会话确认，尚未办理申请、预订或创建工单。';}
+    else if(officeIntent){
      const mutation=officeIntent.kind==='create'?office.create(s,{taskId:task.id,sourceRunId:runId,scenario:officeIntent.scenario,fields:officeIntent.fields}):office.update(s,officeIntent.continuation,task.id);
      answer.officeActionId=mutation.action.id;
      answer.text=mutation.action.result?.text??(mutation.action.state==='collecting'?'请补齐下方办公事项信息。':'信息已补齐，请核对后明确确认办理。未提交至实际业务系统。');
@@ -135,14 +145,18 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
     if(message.attachmentIds.length)answer.text+=' 附件已本地保存；分析使用示例数据，未读取实际全文。';
     r.answer=answer;r.status='completed';r.steps[2].status='completed';
     s.answerSources[answerId]=savedSources;
-   },officeIntent?()=>faults?.consume(requestId,'beforeCommit'):undefined);
+   },officeIntent||scheduleOrigin?()=>faults?.consume(requestId,'beforeCommit'):undefined);
   }catch(error){
+   recovering=true;
    // If the page/database has closed this write also fails; its persisted run is
    // recovered by resumePending. Otherwise expose the failure instead of hanging.
-   try{await advance((_s,r)=>{const current=r.steps.find(step=>step.status==='running')?.id as RunStageId|undefined;markFailed(r,typeof (error as {code?:unknown}).code==='string'?(error as {code:string}).code:(error as {name?:string}).name==='QuotaExceededError'?'STORAGE_FULL':'INVALID_STATE',current??'compose')})}catch{/* Next startup marks the unfinished run interrupted. */}
+   try{await advance((_s,r)=>{const current=r.steps.find(step=>step.status==='running')?.id as RunStageId|undefined;markFailed(r,typeof (error as {code?:unknown}).code==='string'?(error as {code:string}).code:(error as {name?:string}).name==='QuotaExceededError'?'STORAGE_FULL':'INVALID_STATE',current??'compose')})}catch(persistenceError){
+    if(scheduleOrigin){const code=(persistenceError as {name?:string})?.name==='QuotaExceededError'?'STORAGE_FULL':'INVALID_STATE';persistenceErrors.set(runId,{runId,code,message:code==='STORAGE_FULL'?'本机存储空间不足，运行结果保存失败，失败状态也未能保存。记录仍显示上次保存的运行中状态；请释放空间后刷新页面恢复，再从定时任务重新模拟。':'运行结果保存失败，失败状态也未能保存。记录仍显示上次保存的运行中状态；请恢复本地存储后刷新页面恢复，再从定时任务重新模拟。'});}
+   }
   }
  };
  const svc:V2Services={
+ ...createScheduleAdapter({repository,fixtures,clock,faults,runProgress},owner,execute,steps,persistenceErrors),
  ...createSkillAdapter({repository,fixtures,clock,faults}),
  ...knowledge,
  createOfficeAction:p=>write(p,s=>office.create(s,p),officeSignature('createOfficeAction',p)),
@@ -195,7 +209,7 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
  readRun:p=>wrap(p,async()=>runDto(need((await repository.read()).runs[p.runId]))),
  listTasks:async p=>{let total=0;const r=await wrap(p,async()=>{if(!Number.isInteger(p.page)||p.page<1||!Number.isInteger(p.page_size)||p.page_size<1||p.page_size>100)fail('VALIDATION','分页参数无效');const all=Object.values((await repository.read()).tasks).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));total=all.length;return {items:all.slice((p.page-1)*p.page_size,p.page*p.page_size)}});return {...r,pagination:{page:p.page,page_size:p.page_size,total}}},
  readTask:p=>wrap(p,async()=>{const s=await repository.read();return {task:need(s.tasks[p.taskId]),messages:Object.values(s.messages).filter(m=>m.taskId===p.taskId),runs:Object.values(s.runs).filter(r=>r.taskId===p.taskId).map(runDto),draft:need(Object.values(s.drafts).find(d=>d.taskId===p.taskId)),officeActions:Object.values(s.officeActions).filter(a=>a.taskId===p.taskId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)),officeEvents:Object.values(s.officeEvents).filter(e=>e.taskId===p.taskId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))}}),
- resumePending:p=>write(p,s=>{const interruptedRunIds:string[]=[];Object.values(s.runs).forEach(r=>{if(r.status==='processing'&&r.owner!==owner){r.status='interrupted';r.steps=r.steps.map(step=>({...step,status:step.status==='running'?'interrupted':step.status==='pending'?'skipped':step.status}));r.retryable=true;r.error_code='INTERRUPTED';r.revision++;interruptedRunIds.push(r.id)}});return {interruptedRunIds}}),
- retryRun:async p=>{const result=await write(p,s=>{const r=need(s.runs[p.runId]);revision(r,p.expectedRevision);if(!['failed','interrupted'].includes(r.status))fail('INVALID_STATE','当前运行不可重试');r.status='processing';r.steps=steps();r.answer=null;r.error_code=null;r.retryable=false;r.revision++;r.owner=owner;r.requestId=p.requestId;return {taskId:r.taskId,messageId:r.messageId,runId:r.id}});if(result.data)void execute(result.data.runId,p.requestId);return result}
+ resumePending:p=>write(p,s=>{const interruptedRunIds:string[]=[];Object.values(s.runs).forEach(r=>{if(r.status==='processing'&&r.owner!==owner){r.status='interrupted';r.steps=r.steps.map(step=>({...step,status:step.status==='running'?'interrupted':step.status==='pending'?'skipped':step.status}));r.retryable=r.origin!=='schedule';r.error_code='INTERRUPTED';if(r.origin==='schedule')syncScheduleRun(s,r,clock.now());r.revision++;interruptedRunIds.push(r.id)}});return {interruptedRunIds}}),
+ retryRun:async p=>{const result=await write(p,s=>{const r=need(s.runs[p.runId]);if(r.origin==='schedule')fail('INVALID_STATE','请从定时任务重新模拟，创建新的独立会话');revision(r,p.expectedRevision);if(!['failed','interrupted'].includes(r.status))fail('INVALID_STATE','当前运行不可重试');r.status='processing';r.steps=steps();r.answer=null;r.error_code=null;r.retryable=false;r.revision++;r.owner=owner;r.requestId=p.requestId;return {taskId:r.taskId,messageId:r.messageId,runId:r.id}});if(result.data)void execute(result.data.runId,p.requestId);return result}
  };return svc;
 }
