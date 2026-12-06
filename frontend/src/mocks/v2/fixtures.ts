@@ -11,3 +11,5 @@ export const defaultV2Fixtures:V2Fixtures={
 };
 
 export const defaultKnowledgeFixtures:import('../../types/knowledge').KnowledgeFixtures={libraries:['公司制度库','流程规范库','产品资料库','行业领域知识库','项目案例库','设备说明与协议库','政策法规库','最佳实践与案例库'].map((name,i)=>({id:'library-'+i,name})),documents:[],uploadText:'预设预览：制度 验收 维护 流程。以下为预设内容，未提取上传文件全文。',parseFailures:[]};
+
+export const defaultSkillFixtures:import('../../types/skills').SkillContent[]=['入职跟踪','物料申请','内存适配申请','系统权限申请','会议室预订','设备异常与故障分析','告警排查','排障 SOP 生成','运维与分析报告生成'].map((displayName,i)=>({displayName,category:i<5?'office':'operations',raw:`---\nname: skill-${i+1}\ndescription: "${displayName}的模拟说明与处理指引"\n---\n\n# 执行指引\n\n收集${displayName}所需信息，整理检查步骤并记录结果。当前为模拟演示，不执行脚本或调用外部系统。\n`,resources:[]}));

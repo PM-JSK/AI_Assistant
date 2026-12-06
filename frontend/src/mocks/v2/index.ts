@@ -1,3 +1,4 @@
+import {createSkillAdapter} from './skills';
 import {createOfficeOperations,officeSignature,isOfficeKnowledgeQuestion} from './office';
 import {createKnowledgeAdapter,searchState,inScope} from './knowledge';
 import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer,AnswerSources,AnswerSource,KnowledgeHit,RunStageId} from '../../types/v2';
@@ -142,6 +143,7 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
   }
  };
  const svc:V2Services={
+ ...createSkillAdapter({repository,fixtures,clock,faults}),
  ...knowledge,
  createOfficeAction:p=>write(p,s=>office.create(s,p),officeSignature('createOfficeAction',p)),
  updateOfficeAction:p=>write(p,s=>office.update(s,p),officeSignature('updateOfficeAction',p)),

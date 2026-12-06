@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-010",
+    "task_id": "T-011",
     "status": "passed",
-    "user_confirmation": "好的，继续"
+    "user_confirmation": "2026-12-06 用户原话：好的，继续"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -1431,7 +1431,7 @@
       "status": "passed",
       "retry_count": 1,
       "test_doc_status": "confirmed",
-      "notes": "\n2026-12-06 Tester /root/t010_test_design测试准备识别FLOW103签名/DTO/事务缺口；Solution Designer /root/t010_contracts仅细化techspec323行T010契约，2查询4确认写入、五服务签名、确认重放/事务/旧记录兼容，无新体验取舍，待测试准备完成。\n2026-12-06 独立Tester /root/t010_test_design声明此前主产品对话不可见，完成17服务用例+5UI清单（docs/tests/T-010.md，frontend/tests/t010/contracts.test.ts与office-cases.ts）。Chrome/真实隔离IDB17收集17预期失败0跳过，无启动导入错误；功能未实现未验收。AC040–043/TC1–5映射完整、契约无阻塞，待用户确认具体示例数据与测试清单。\n2026-12-06 用户“好的，开始”批准T010清单，dispatch通过；已派Developer /root/t010_runtime（types/services/mocks）与 /root/t010_ui（pages）同任务分离责任实现。\n2026-12-06 runtime/UI交回冻结：办公17+旧49共66服务测试、type/lint/build通过；UI六场景/修改放弃/冲突重读/取消/刷新/dirty/字段错误与三尺寸自查通过，仅pages四文件，待独立验收。\n2026-12-06 首次独立验收FAIL1唯一问题：办公保存/确认/取消OperationError直接显示“模拟保存失败”，违背界面约定。核心AC040–043/TC1–5、17+49测试、三尺寸六场景/故障恢复/焦点中文合成长文/type/lint/build已通过。复现frontend/tests/t010/T010-AC041-failure-copy-repro.mjs三入口失败；报告.sdd/test-reports/test-T-010.md。\n2026-12-06 FAIL1修复冻结，仅V2OfficeCard按error.code和操作映射安全业务提示；开发复现3失败→3通过，三尺寸UI05故障回滚/输入保留/重试/冲突通过，type/lint/build通过，待独立复验。\n2026-12-06 retry1独立PASS：保存/确认/取消错误文案3/3，UI05三尺寸故障恢复过，办公17+旧49=66/66无失败跳过，type/lint/build过；AC040–043、FLOW103TC1–5满足，首验UI01–04保留。报告.sdd/test-reports/test-T-010.md，独立retry1目录（临时副本仅随机端口/证据目录不改断言）。手册F006已并入；错误映射经验合并既有条目，手机按钮单独记录窄屏条件。真人IME/软键盘/其他浏览器/读屏器未验，完整工单页T013/T014。等待用户认可不提交。\n2026-12-06 用户原话“好的，继续”，认可T010并允许本地存档、准备T011技能验收清单。",
+      "notes": "\n2026-12-06 Tester /root/t010_test_design测试准备识别FLOW103签名/DTO/事务缺口；Solution Designer /root/t010_contracts仅细化techspec323行T010契约，2查询4确认写入、五服务签名、确认重放/事务/旧记录兼容，无新体验取舍，待测试准备完成。\n2026-12-06 独立Tester /root/t010_test_design声明此前主产品对话不可见，完成17服务用例+5UI清单（docs/tests/T-010.md，frontend/tests/t010/contracts.test.ts与office-cases.ts）。Chrome/真实隔离IDB17收集17预期失败0跳过，无启动导入错误；功能未实现未验收。AC040–043/TC1–5映射完整、契约无阻塞，待用户确认具体示例数据与测试清单。\n2026-12-06 用户“好的，开始”批准T010清单，dispatch通过；已派Developer /root/t010_runtime（types/services/mocks）与 /root/t010_ui（pages）同任务分离责任实现。\n2026-12-06 runtime/UI交回冻结：办公17+旧49共66服务测试、type/lint/build通过；UI六场景/修改放弃/冲突重读/取消/刷新/dirty/字段错误与三尺寸自查通过，仅pages四文件，待独立验收。\n2026-12-06 首次独立验收FAIL1唯一问题：办公保存/确认/取消OperationError直接显示“模拟保存失败”，违背界面约定。核心AC040–043/TC1–5、17+49测试、三尺寸六场景/故障恢复/焦点中文合成长文/type/lint/build已通过。复现frontend/tests/t010/T010-AC041-failure-copy-repro.mjs三入口失败；报告.sdd/test-reports/test-T-010.md。\n2026-12-06 FAIL1修复冻结，仅V2OfficeCard按error.code和操作映射安全业务提示；开发复现3失败→3通过，三尺寸UI05故障回滚/输入保留/重试/冲突通过，type/lint/build通过，待独立复验。\n2026-12-06 retry1独立PASS：保存/确认/取消错误文案3/3，UI05三尺寸故障恢复过，办公17+旧49=66/66无失败跳过，type/lint/build过；AC040–043、FLOW103TC1–5满足，首验UI01–04保留。报告.sdd/test-reports/test-T-010.md，独立retry1目录（临时副本仅随机端口/证据目录不改断言）。手册F006已并入；错误映射经验合并既有条目，手机按钮单独记录窄屏条件。真人IME/软键盘/其他浏览器/读屏器未验，完整工单页T013/T014。等待用户认可不提交。\n2026-12-06 用户原话“好的，继续”，认可T010并允许本地存档、准备T011技能验收清单。\n2026-12-06 已本地commit9316f78，codex/main，22文件含办公实现测试手册版本记录；未push。",
       "test_doc_confirmation": "2026-12-06 用户原话：好的，开始（确认T010验收清单并开始开发）"
     },
     {
@@ -1508,6 +1508,10 @@
         {
           "path": "docs/tech-spec.md",
           "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-104 技能包"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "T-011 技能包契约（2026-12-06，FLOW-104 增量细化）"
         }
       ],
       "rules_files": [
@@ -1530,7 +1534,9 @@
         "frontend/tests/t011/",
         "docs/tests/T-011.md",
         "docs/acceptance/T-011.md",
-        "docs/tests/T-011-impl.md"
+        "docs/tests/T-011-impl.md",
+        "docs/version-history.md",
+        "docs/acceptance/F-008.md"
       ],
       "dependencies": [
         "T-010"
@@ -1555,14 +1561,15 @@
         }
       ],
       "externalServices": [],
-      "status": "pending",
-      "retry_count": 0,
-      "test_doc_status": "pending",
-      "notes": "",
+      "status": "passed",
+      "retry_count": 1,
+      "test_doc_status": "confirmed",
+      "notes": "\n2026-12-06 T010用户认可并本地存档9316f78后，派Tester /root/t011_test_design准备文档和测试；运行接口缺项交/root/t011_contracts补齐FLOW104和T011精确契约，已完成tech-spec:431，无新体验取舍或用户待决定项。本任务仍pending，测试准备不计返工，未派Developer。\n2026-12-06 Tester /root/t011_test_design交回docs/tests/T-011.md、contracts.test.ts/skill-cases.ts/zip-fixtures.py：19组业务断言+UI01–08，覆盖九技能、双入口、双向无损、草稿版本隔离、10MiB/50MiB/200文件边界、安全ZIP、历史、无执行、幂等并发、事务/刷新。19收集成功，19因未实现技能服务/skillEditor.ts而预期失败（21.08秒）；语法/Python AST/diff检查过，真实Chrome与随机端口/IndexedDB正常。夹具对故意坏UTF8的误解码已修复，无剩余契约缺口。正式UI、深层业务断言、旧66回归和构建未验。step_by_step待用户确认测试清单，未派Developer、不计retry。\n2026-12-06 用户确认T011测试清单并授权实现，沿用step_by_step。\n2026-12-06 实际派发/root/t011_runtime负责技能运行时/类型/映射/依赖，/root/t011_ui负责页面/CSS/导航，写入互斥。禁止改测试/状态，保持用户5202及库。\n2026-12-06 runtime/UI交回13文件实现。19服务首次过，最终映射4定向过；旧65/66初轮连接清理失败，冻结源码后T01017/17复跑过，其余49初轮过。UI三尺寸3/2/1列、双模式/草稿/导入导出/焦点/故障自验，type/lint/build/diff过。深层独立验收待Tester，未宣判通过。\n2026-12-06 首次Tester FAIL retry1/2：AC088/TC1 单引号description表单多行生成非法YAML，真实UI清空并锁字段；最小复现T011-AC088-single-quoted-multiline.test.ts。其余19/19+旧66/66、主UI12/12与F006/F007三尺寸、type/lint/build/diff过。报告.sdd/test-reports/test-T-011.md；只修skillEditor标量映射，原始失败保留。\n2026-12-06 retry1修复仅skillEditor.ts：单引号新值含CR/LF走转义双引号。修前复现失败，修后复现+映射5/5，Chrome两行可编辑未知字段保留，type/lint/build过，交独立复验。\n2026-12-06 retry1独立PASS：最小复现1/1、当前20技能+旧66去重86/86，合跑5199争用的17条不改断言串行补过；三尺寸相关编辑3/3，LF/CR/CRLF/单行引号边界过。type/lint/build/diff过，依据文件SHA一致。首验其余UI/目录/版本/安全等证据沿用。F008手册与版本记录同步，awaiting_user未提交不推进T012。\n2026-12-06 用户原话“好的，继续”认可T011，允许本地存档与T012准备。",
       "acceptance_coverage": {
         "scope": "技能ZIP及附属文件",
         "method": "AC-128在本任务仅验收技能ZIP及附属文件通道的完整边界与刷新读回；三个通道分别由T-007、T-008、T-011负责，不声明单任务覆盖全部通道。其他列明AC完整验收。"
-      }
+      },
+      "test_doc_confirmation": "2026-12-06 用户原话：确认，按这份清单开始开发技能管理。"
     },
     {
       "id": "T-012",
