@@ -1,3 +1,4 @@
+import {createKnowledgeAdapter,searchState,inScope} from './knowledge';
 import type {V2Dependencies,V2Services,Result,Request,State,Draft,Mode,Attachment,Run,Answer} from '../../types/v2';
 import {demoCredentials} from './fixtures';
 const fail=(code:string,message:string):never=>{throw Object.assign(new Error(message),{code})};
@@ -6,6 +7,7 @@ const revision=(value:{revision:number},expected:number)=>{if(value.revision!==e
 const attachmentDto=(a:Attachment):Attachment=>({id:a.id,name:a.name,type:a.type,bytes:a.bytes,status:a.status,ownerTaskId:a.ownerTaskId,draftId:a.draftId});
 const runDto=(r:Run):Run=>({id:r.id,taskId:r.taskId,messageId:r.messageId,status:r.status,steps:r.steps,answer:r.answer,error_code:r.error_code,retryable:r.retryable,revision:r.revision});
 export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dependencies):V2Services{
+ const knowledge=createKnowledgeAdapter({repository,fixtures,clock,faults});
  const owner=crypto.randomUUID(),id=()=>crypto.randomUUID(),time=()=>new Date(clock.now()).toISOString();
  const wrap=async<T,>(p:Request,operation:()=>Promise<T>):Promise<Result<T>>=>{
   try{return {success:true,data:await operation(),error:null,error_code:null,message:'成功',timestamp:time(),request_id:p.requestId,metadata:{simulation:true}}}
@@ -19,7 +21,8 @@ export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dep
  const draft=(s:State,expertId:string,projectId:string|null,mode:Mode)=>{config(expertId,projectId,mode);const d:Draft={id:id(),taskId:null,expertId,projectId,mode,text:'',attachmentIds:[],revision:1};s.drafts[d.id]=d;return d};
  const execute=async(runId:string)=>{
   try {
-   const snapshot=need((await repository.read()).runs[runId]);await clock.sleep(250);
+   const initial=await repository.read(),snapshot=need(initial.runs[runId]),task=initial.tasks[snapshot.taskId];
+   const sources=searchState(initial,{query:initial.messages[snapshot.messageId].text.match(/入职|考勤|制度|门禁|摄像头|设备/g)?.join(' ')??initial.messages[snapshot.messageId].text,projectId:task.projectId??undefined}).hits;await clock.sleep(250);
    await repository.transact(s=>{
     const r=s.runs[runId];if(!r||r.status!=='processing'||r.revision!==snapshot.revision||r.owner!==owner)return;
     try{faults?.consume(r.requestId,'runBeforeComplete')}catch{r.status='failed';r.error_code='INVALID_STATE';r.retryable=true;r.revision++;return}
@@ -32,13 +35,14 @@ export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dep
      const metric=history.match(/销售额|销量|出货量/)?.[0],period=history.match(/\d{4}年\d{1,2}月|近六个月|本季度|季度|本月|上月/)?.[0];
      if(!metric||!period)a.text='请明确统计指标（销量、销售额或出货量）和时间范围。';
      else {const rows=fixtures.sales.filter(x=>(!t.projectId||x.projectId===t.projectId)&&x.metric===metric&&x.period===period);a.data=rows.length?rows:null;a.text=rows.length?`模拟分析 · ${t.projectId?fixtures.projects.find(p=>p.id===t.projectId)?.name:'公司级'} · ${period} · ${metric}合计 ${rows.reduce((v,x)=>v+x.value,0)} ${rows[0].unit}。未读取真实业务系统或附件。`:'当前范围和时间暂无模拟数据，请选择示例时间范围。'}
-    } else if(/申请|预订会议室/.test(m.text)){a.text='办公办理暂未开放，当前没有提交申请或预订。';} else if(kind==='knowledge'||kind==='device'){const rows=fixtures.knowledge.filter(k=>k.enabled&&(k.company||!!t.projectId&&k.projectIds.includes(t.projectId)));a.text=rows.length?'模拟答复：'+rows.map(k=>k.text).join('\n'):'当前项目暂无可用资料，请补充资料后重试。';a.sources=rows.map(k=>({id:k.id,text:k.text}));if(rows.length)a.data={summary:a.text}}
+    } else if(/申请|预订会议室/.test(m.text)){a.text='办公办理暂未开放，当前没有提交申请或预订。';} else if(kind==='knowledge'||kind==='device'){if(sources.some(h=>{const d=s.documents[h.docId];return !d?.retrievalEnabled||d.activeVersionId!==h.versionId||!inScope(s.versions[h.versionId].scope,t.projectId)})){r.status='failed';r.error_code='SOURCE_UNAVAILABLE';r.retryable=true;r.answer=null;r.revision++;return}const rows=sources;a.text=rows.length?'模拟答复：'+rows.map(k=>k.text).join('\n'):'当前项目暂无可用资料，请补充资料后重试。';a.sources=rows;if(rows.length)a.data={summary:a.text}}
     if(m.attachmentIds.length)a.text+=' 附件已本地保存；解析与分析为模拟，未读取实际全文。';
     r.answer=a;r.status='completed';r.steps=[{id:'simulate',label:'模拟范围检查与结果生成',status:'completed'}];r.revision++;
    });
   }catch{/* A closed page leaves the persisted run recoverable on next startup. */}
  };
  const svc:V2Services={
+ ...knowledge,
  login:p=>wrap(p,async()=>{if(p.username!==demoCredentials.username||p.password!==demoCredentials.password)fail('VALIDATION','用户名或密码错误');return {user:{id:'demo-admin',displayName:'演示管理员'},simulation:true}}),
  listOptions:p=>wrap(p,async()=>structuredClone({experts:fixtures.experts,projects:fixtures.projects,scenarios:fixtures.scenarios})),
  createDraft:p=>write(p,s=>draft(s,p.expertId,p.projectId??null,p.mode)),
@@ -58,6 +62,7 @@ export function createSimulationAdapter({repository,fixtures,clock,faults}:V2Dep
  readAttachment:p=>wrap(p,async()=>attachmentDto(need((await repository.read()).attachments[p.attachmentId]))),
  downloadAttachment:p=>wrap(p,async()=>{const a=need((await repository.read()).attachments[p.attachmentId]);return {name:a.name,type:a.type,blob:a.blob}}),
  send:async p=>{
+  const init=await knowledge.initializeKnowledge({requestId:p.requestId+':knowledge'});if(!init.success)return {...init,data:null};
   const result=await write(p,s=>{
    const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);config(p.expertId,p.projectId??null,p.mode);
    if(!p.text.trim()||[...p.text.trim()].length>2000||p.expertId!==d.expertId||(p.projectId??null)!==d.projectId||(p.taskId&&p.taskId!==d.taskId))fail('VALIDATION','文字须为1—2000字且与当前会话配置一致');

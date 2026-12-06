@@ -8,3 +8,5 @@ export const defaultV2Fixtures:V2Fixtures={
  knowledge:[{id:'company-guide',company:true,projectIds:[],enabled:true,text:'模拟制度：考勤异常请联系部门负责人；入职请准备材料并确认到岗日期。'},{id:'device-guide',company:false,projectIds:['project-0'],enabled:true,text:'模拟排查：检查供电、网络连接与设备日志，确认恢复后持续观察。'},{id:'device-b',company:false,projectIds:['project-1'],enabled:true,text:'海鹰模拟排查：检查控制器供电与交换机端口。'}],
  sales:['project-0','project-1'].flatMap((projectId,i)=>['2026年11月','本月','上月','本季度','近六个月'].flatMap(period=>['销量','销售额','出货量'].map(metric=>({projectId,period,metric,value:(i+1)*120,unit:metric==='销售额'?'元':'台'}))))
 };
+
+export const defaultKnowledgeFixtures:import('../../types/knowledge').KnowledgeFixtures={libraries:['公司制度库','流程规范库','产品资料库','行业领域知识库','项目案例库','设备说明与协议库','政策法规库','最佳实践与案例库'].map((name,i)=>({id:'library-'+i,name})),documents:[],uploadText:'模拟资料：制度 验收 维护 流程。',parseFailures:[]};

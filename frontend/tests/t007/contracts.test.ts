@@ -78,6 +78,8 @@ async function check(which: string) {
      assert(!same.changed&&same.draft.id===switched.draft.id,'same selection switched');
     }
     if(which==='attachment') {
+     // T008 initializes seed knowledge on send; establish that same baseline first.
+     data(await svc.initializeKnowledge({requestId:id()}));
      const before=await count();
      for(let i=0;i<5;i++) {const r=data(await svc.uploadAttachment({requestId:id(),draftId:draft.id,expectedRevision:draft.revision,file:new File(['日志原字节'],`log${i}.txt`,{type:'text/plain'})}));draft=r.draft;
       const download=data(await svc.downloadAttachment({requestId:id(),attachmentId:r.attachment.id}));assert(await download.blob.text()==='日志原字节','bytes changed');}

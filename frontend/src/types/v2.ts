@@ -1,3 +1,5 @@
+import type {KnowledgeServices,KnowledgeState,KnowledgeFixtures} from './knowledge';
+export * from './knowledge';
 export type Mode = 'quick' | 'deep';
 export interface Draft {id:string;taskId:string|null;expertId:string;projectId:string|null;mode:Mode;text:string;attachmentIds:string[];revision:number}
 export interface Attachment {id:string;name:string;type:string;bytes:number;status:'ready';ownerTaskId:string|null;draftId:string|null}
@@ -6,15 +8,15 @@ export interface Message {id:string;taskId:string;runId:string;text:string;mode:
 export interface Answer {id:string;text:string;simulation:true;scope:{company:boolean;projectIds:string[]};sources:unknown[];data:unknown|null}
 export interface Run {id:string;taskId:string;messageId:string;status:'processing'|'completed'|'failed'|'interrupted';steps:{id:string;label:string;status:string}[];answer:Answer|null;error_code:string|null;retryable:boolean;revision:number}
 export interface Result<T> {success:boolean;data:T|null;error:{code:string;message:string}|null;error_code:string|null;message:string|null;timestamp:string;request_id:string;metadata:{simulation:true};pagination?:{page:number;page_size:number;total:number}}
-export interface V2Fixtures {experts:{id:string;name:string}[];projects:{id:string;name:string}[];scenarios:{id:string;expertId:string;prompt:string;kind:'knowledge'|'device'|'business'|'office'}[];knowledge:{id:string;projectIds:string[];company:boolean;enabled:boolean;text:string}[];sales:{projectId:string;period:string;metric:string;value:number;unit:string}[]}
-export interface State {drafts:Record<string,Draft>;tasks:Record<string,TaskSummary>;messages:Record<string,Message>;runs:Record<string,Run & {requestId:string;scenarioId?:string;owner:string}>;attachments:Record<string,Attachment & {blob:Blob}>;requests:Record<string,{signature:string;data:unknown}>}
+export interface V2Fixtures {knowledgeV2?:KnowledgeFixtures;experts:{id:string;name:string}[];projects:{id:string;name:string}[];scenarios:{id:string;expertId:string;prompt:string;kind:'knowledge'|'device'|'business'|'office'}[];knowledge:{id:string;projectIds:string[];company:boolean;enabled:boolean;text:string}[];sales:{projectId:string;period:string;metric:string;value:number;unit:string}[]}
+export interface State extends KnowledgeState {drafts:Record<string,Draft>;tasks:Record<string,TaskSummary>;messages:Record<string,Message>;runs:Record<string,Run & {requestId:string;scenarioId?:string;owner:string}>;attachments:Record<string,Attachment & {blob:Blob}>;requests:Record<string,{signature:string;data:unknown}>}
 export interface V2Repository {transact<T>(change:(state:State)=>T,beforeCommit?:()=>void):Promise<T>;read():Promise<State>;close():Promise<void>;inspectCounts():Promise<Record<string,number>>}
 export interface V2FaultController {failNext(input:{requestId:string;point:'beforeCommit'|'runBeforeComplete';error:'QuotaExceededError'|'OperationError'}):void;clear():void;consume(requestId:string,point:string):void}
 export interface V2Dependencies {repository:V2Repository;fixtures:V2Fixtures;clock:{now():number;sleep(ms:number):Promise<void>};faults?:V2FaultController}
 export type Request = {requestId:string};
 export type DraftWrite = Request & {draftId:string;expectedRevision:number};
 export type Sent = {taskId:string;messageId:string;runId:string};
-export interface V2Services {
+export interface V2Services extends KnowledgeServices {
  login(p:Request & {username:string;password:string}):Promise<Result<{user:{id:string;displayName:string};simulation:true}>>;
  listOptions(p:Request):Promise<Result<Pick<V2Fixtures,'experts'|'projects'|'scenarios'>>>;
  createDraft(p:Request & {expertId:string;projectId?:string;mode:Mode}):Promise<Result<Draft>>;
