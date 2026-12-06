@@ -1,5 +1,5 @@
 import type {State,V2Repository} from '../../types/v2';
-const empty=():State=>({answerSources:{},drafts:{},tasks:{},messages:{},runs:{},attachments:{},requests:{},libraries:{},documents:{},versions:{},fields:{},knowledgeInitialized:false});
+const empty=():State=>({officeActions:{},officeEvents:{},tickets:{},ticketEvents:{},answerSources:{},drafts:{},tasks:{},messages:{},runs:{},attachments:{},requests:{},libraries:{},documents:{},versions:{},fields:{},knowledgeInitialized:false});
 // Normalize old records in memory only. Reads never persist migrations or change revisions.
 function normalize(value:Partial<State>|undefined):State {
  const state=Object.assign(empty(),value);
@@ -15,5 +15,5 @@ export async function openV2Repository({databaseName}:{databaseName:string}):Pro
   tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(failure??tx.error);tx.onerror=()=>{failure??=tx.error};
  });
  const read=()=>new Promise<State>((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('current');r.onsuccess=()=>resolve(normalize(r.result));r.onerror=()=>reject(r.error)});
- return {transact,read,close:async()=>db.close(),inspectCounts:async()=>{const s=await read();return {tasks:Object.keys(s.tasks).length,messages:Object.keys(s.messages).length,runs:Object.keys(s.runs).length,drafts:Object.keys(s.drafts).length,attachments:Object.keys(s.attachments).length,knowledgeDocuments:Object.keys(s.documents).length}}};
+ return {transact,read,close:async()=>db.close(),inspectCounts:async()=>{const s=await read();return {tasks:Object.keys(s.tasks).length,messages:Object.keys(s.messages).length,runs:Object.keys(s.runs).length,drafts:Object.keys(s.drafts).length,attachments:Object.keys(s.attachments).length,knowledgeDocuments:Object.keys(s.documents).length,officeActions:Object.keys(s.officeActions).length,officeEvents:Object.keys(s.officeEvents).length,officeReceipts:Object.values(s.officeActions).filter(a=>a.receipt!==null).length,tickets:Object.keys(s.tickets).length,ticketEvents:Object.keys(s.ticketEvents).length}}};
 }
