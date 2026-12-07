@@ -1,3 +1,15 @@
+## 第3次：retry2 终态焦点独立复验（2026-12-07，HEAD ef1a329）
+
+本轮派发修复仅 V2Dialog.tsx；mocks/v2/index.ts 是 T014 原子性变更，保留、不归因于本修复。配置、模型、超时、存储及 Agent 均无变化；纯 simulation、隔离真实 IndexedDB。
+
+- 候选控件新增 tabIndex>=0 与 :disabled 排除，负 tabindex 标题与禁用控件不参与普通控件循环。
+- 当前焦点不在候选数组（程序聚焦标题或 Chrome 可聚焦滚动正文）时，以 compareDocumentPosition 找 DOM 顺序相邻控件，无相邻则首尾循环。
+- 既有首尾循环、Escape 与 opener 还焦保持。对照 UI06/T014 UI-K 留在模态、遍历全部控件和还焦：规则一致，实际结果见独立报告。无新增产品限制或待用户定项。
+- 原 t013 测试/文档及 t012 复现与 HEAD 无 diff；t014 原终态复现不修改。旧完整业务/视觉证据仅复用未受影响部分。独立复验PASS：原复现通过，三尺寸27组完整遍历及6条终态通过；T013 22例通过，全量134通过/7旧环境失败/1跳过，另navigation初始化缺浏览器；type/lint/build/diff通过，详见最新报告。
+- 首次追加实现记录时工作目录误在 frontend，文件未写入；随后立即在项目根补齐。原复现已启动，之后的扩展验收在此记录后执行。
+
+---
+
 ## 第2次：retry1独立复验（2026-12-06，基线eafe9f5，单文件修复）
 
 唯一业务变更V2TicketsPage.tsx，SHA256 bf8688c60a2ce06b1db901d6fc80a5d6dae6e01b7015449d1ebef8ce3e7db915；其余6个冻结文件与首验SHA一致。原测试与两复现文件SHA全部一致。

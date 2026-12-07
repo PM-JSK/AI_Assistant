@@ -134,3 +134,12 @@
 - 有效修复：在绘制前完成已有跟随状态下的滚动定位，保留40px阈值、主动上翻暂停和点击最新恢复逻辑。
 - 下次检查：同时覆盖主动上翻保持、点击最新后下一轮最终回答、近底发送、新任务与历史切换；不要只检查加载中的位置。未推广到真实流式输出、其他浏览器或软键盘。
 - 来源：T-007；2026-12-07 Tester /root/t007_follow_review复验。证据`.sdd/test-reports/test-T-007.md`本轮独立复验及`t007/follow-*`，最小复现`frontend/tests/t014/T014-UIK-mobile-follow-repro.test.ts`。
+
+### 弹窗焦点经验的T013补充（2026-12-07）：终态标题与滚动正文
+
+- 关键词：V2Dialog、React、Chrome、tabIndex=-1、终态标题、滚动正文、Tab循环。补充“异步禁用按钮后的弹窗Escape与焦点恢复”及2026-12-06补充，不替代已有还焦规则。
+- 已核实根因：旧循环只捕获候选控件首尾，关闭工单后程序聚焦负tabindex标题未被覆盖，首下Shift+Tab落到BODY；滚动正文DIV也实际进入Chrome原生焦点序列。
+- 有效修复：焦点不在候选控件列表时按DOM顺序找前后控件，越界才循环；排除负tabindex与禁用控件，保留正文可达和Escape还焦。
+- 预防：覆盖“关闭/取消完成→标题聚焦→首下Shift+Tab”，同时验证焦点不逸出和全部控件可达，避免局部循环掩盖遗漏。并非未读旧经验；旧条目的适用状态未覆盖负tabindex标题与滚动区域。
+- 来源T-013；2026-12-07 Tester /root/t013_terminal_focus_review三尺寸27组正反遍历、6终态路径及共享F006—F009弹窗通过。证据`.sdd/test-reports/test-T-013.md`最新结论、`.sdd/test-reports/t013/retry2/results.json`；原复现`frontend/tests/t014/T014-UIK-ticket-terminal-focus-repro.test.ts`。
+- 边界：禁用过滤经代码核对，未穷举零控件模态、Shadow DOM、其他浏览器或读屏器，不作为所有模态结构的通用证明。
