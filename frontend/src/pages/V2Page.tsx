@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router';
 import {createV2Services} from '../services/v2';
 import {openV2Repository} from '../mocks/v2/repository';
@@ -57,7 +57,9 @@ export default function V2Page({services}:V2PageProps = {}):React.JSX.Element{
  })().catch(e=>setError(e.message));return()=>{active=false}},[svc,auth,options,location.pathname,location.search,location.hash,navigate]);
  useEffect(()=>{if(!svc||!draft)return;void Promise.all(draft.attachmentIds.map(attachmentId=>svc.readAttachment({requestId:requestId(),attachmentId}).then(unwrap))).then(setFiles).catch(e=>setError(e.message))},[svc,draft]);
  useEffect(()=>{if(!svc||!draft?.taskId||!runs.some(r=>r.status==='processing'))return;const taskId=draft.taskId;let active=true;const timer=setInterval(()=>{void svc.readTask({requestId:requestId(),taskId}).then(unwrap).then(v=>{if(active){setRuns(v.runs);setOfficeActions(v.officeActions??[]);setOfficeEvents(v.officeEvents??[]) }}).catch(e=>{if(active)setError(e.message)})},100);return()=>{active=false;clearInterval(timer)}},[svc,draft?.taskId,runs]);
- useEffect(()=>{if(follow.current)scroll.current?.scrollTo({top:scroll.current.scrollHeight});setShowLatest(!follow.current)},[messages,runs,officeActions]);
+ // Keep the pre-update reading intent through layout: browser scroll anchoring
+ // can emit a scroll event before a passive effect after a reply grows.
+ useLayoutEffect(()=>{if(follow.current)scroll.current?.scrollTo({top:scroll.current.scrollHeight});setShowLatest(!follow.current)},[messages,runs,officeActions]);
  const save=async()=>{const d=unwrap(await svc!.saveDraft({requestId:requestId(),draftId:draft!.id,expectedRevision:draft!.revision,text,mode:draft!.mode}));sessionStorage.removeItem('v2-text-'+d.id);sessionStorage.removeItem('v2-mode-'+d.id);loadDraft(d);return d};
  const newTask=()=>action(async()=>{await save();const d=unwrap(await svc!.createDraft({requestId:requestId(),expertId:draft!.expertId,projectId:draft!.projectId??undefined,mode:draft!.mode}));loadDraft(d);setMessages([]);setRuns([]);setOfficeActions([]);setOfficeEvents([]);setMenu(false);navigate('/v2?draft='+d.id)});
  const switchTo=(expertId:string,projectId:string|null)=>action(async()=>{const d=await save();const result=unwrap(await svc!.switchContext({requestId:requestId(),draftId:d.id,expectedRevision:d.revision,expertId,projectId}));loadDraft(result.draft);if(result.changed){setMessages([]);setRuns([]);setOfficeActions([]);setOfficeEvents([]);navigate('/v2?draft='+result.draft.id)}});
