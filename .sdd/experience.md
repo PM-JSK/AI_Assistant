@@ -143,3 +143,16 @@
 - 预防：覆盖“关闭/取消完成→标题聚焦→首下Shift+Tab”，同时验证焦点不逸出和全部控件可达，避免局部循环掩盖遗漏。并非未读旧经验；旧条目的适用状态未覆盖负tabindex标题与滚动区域。
 - 来源T-013；2026-12-07 Tester /root/t013_terminal_focus_review三尺寸27组正反遍历、6终态路径及共享F006—F009弹窗通过。证据`.sdd/test-reports/test-T-013.md`最新结论、`.sdd/test-reports/t013/retry2/results.json`；原复现`frontend/tests/t014/T014-UIK-ticket-terminal-focus-repro.test.ts`。
 - 边界：禁用过滤经代码核对，未穷举零控件模态、Shadow DOM、其他浏览器或读屏器，不作为所有模态结构的通用证明。
+
+## 发送受理前初始化副作用破坏失败原子性
+
+- 关键词：simulation、IndexedDB、初始化、请求账本、配额失败、完整State、幂等。
+- 适用条件：本项目V2发送流程，在消息请求尚未受理时另行初始化知识库。
+- 已验证根因：独立知识初始化提前写入请求账本，后续发送遇到配额失败仍改变整库状态；只核对消息/任务为空会漏掉这类副作用。
+- 有效修复：将知识初始化移至已受理请求的retrieve阶段；冷库配额失败整State不变，同键解除故障后重试完成，1来源/8知识库。
+- 预防：失败原子性要比较完整持久State和幂等账本，并覆盖冷库首次请求及同键重试；不推广为所有初始化都应延后。
+- 来源T-014；2026-12-07原冻结T014-03与Tester /root/t014_test_design最终真实隔离IDB复验。证据`.sdd/test-reports/test-T-014.md`最终逐案例记录及`t014/final-51cb892/`；测试`frontend/tests/t014/contracts.test.ts`、`integration-cases.ts`。
+
+### 滚动及弹窗经验的最终集成证据补充（2026-12-07）
+
+T014最终工作区（51cb892+既有index.ts修改）再次验证本文件“回复更新后的滚动定位与跟随状态时序”和“T013补充”：三尺寸恢复跟随gap0、27组全部弹窗控件可达与6终态路径通过；报告`.sdd/test-reports/test-T-014.md`、`t014/final-51cb892/`。沿用原适用边界，不新增同因条目，不将scroll anchoring机制推测、其他浏览器或ShadowDOM写成已验证事实。

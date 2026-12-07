@@ -79,7 +79,9 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
    if(!await advance((_s,r)=>{r.steps[0].status='completed';r.steps[1].status=usesKnowledge?'running':'skipped'}))return;
    if(usesKnowledge){
     await stage('retrieve');
-    if(scheduleOrigin){const initialized=await knowledge.initializeKnowledge({requestId:requestId+':scheduleKnowledge'});if(!initialized.success)fail(initialized.error_code??'INVALID_STATE','模拟资料初始化失败');}
+    // Initialize only after acceptance, so a rejected send leaves no separate
+    // initialization transaction or request ledger entry behind.
+    const initialized=await knowledge.initializeKnowledge({requestId:requestId+(scheduleOrigin?':scheduleKnowledge':':knowledge')});if(!initialized.success)fail(initialized.error_code??'INVALID_STATE','模拟资料初始化失败');
     const state=await repository.read();
     const query=message.text.match(/入职|考勤|制度|门禁|摄像头|设备/g)?.join(' ')??message.text.trim();
     const queryId=id();
@@ -185,7 +187,6 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
  readAttachment:p=>wrap(p,async()=>attachmentDto(need((await repository.read()).attachments[p.attachmentId]))),
  downloadAttachment:p=>wrap(p,async()=>{const a=need((await repository.read()).attachments[p.attachmentId]);return {name:a.name,type:a.type,blob:a.blob}}),
  send:async p=>{
-  const init=await knowledge.initializeKnowledge({requestId:p.requestId+':knowledge'});if(!init.success)return {...init,data:null};
   const result=await write(p,s=>{
    const d=need(s.drafts[p.draftId]);revision(d,p.expectedRevision);config(p.expertId,p.projectId??null,p.mode);
    if(!p.text.trim()||[...p.text.trim()].length>2000||p.expertId!==d.expertId||(p.projectId??null)!==d.projectId||(p.taskId&&p.taskId!==d.taskId))fail('VALIDATION','文字须为1—2000字且与当前会话配置一致');
