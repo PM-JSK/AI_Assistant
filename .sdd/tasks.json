@@ -14,9 +14,9 @@
   "mode_confirmed": true,
   "step_gate": {
     "kind": "task_review",
-    "task_id": "T-012",
+    "task_id": "T-013",
     "status": "passed",
-    "user_confirmation": "2026-12-06 用户原话：好的，继续"
+    "user_confirmation": "2026-12-07 用户原话：好的，继续"
   },
   "source_files": {
     "prd": "docs/PRD.md",
@@ -1698,7 +1698,7 @@
       "status": "passed",
       "retry_count": 1,
       "test_doc_status": "confirmed",
-      "notes": "2026-12-06 T011用户认可并存档4798fe7后，实际派发Tester /root/t012_test_design准备测试文档，solution-designer /root/t012_contracts补FLOW105精确契约；无业务开发派发，step_by_step。\n2026-12-06 solution-designer完成tech-spec:524精确六服务/DTO、北京时间计算、事务失败边界、独立会话、无办公副作用、幂等与旧库兼容，无新体验取舍。自检首行误判AGENTS为主对话，后明确更正看不到主产品原文。\n2026-12-06 Tester独立交回docs/tests/T-012.md与tests/t012四文件：12完整断言+UI01–08，全部AC/TC映射。12收集无skip/todo，01最小红灯缺listSchedules，其他11因-t未执行；Chrome随机端口真实隔离IndexedDB及TS语法检查正常。北京时间等时/晚1ms、事务失败/无副作用/幂等/中断/旧兼容样本已写，尚未业务验收、UI或旧86回归。test_doc written，待用户确认不派Developer。\n2026-12-06 用户确认T012验收清单并授权开发。\n2026-12-06 实际派发/root/t012_runtime与/root/t012_ui，运行时/页面写入互斥，开发前12测试清单已确认。\n2026-12-06 runtime与UI完成9文件：六服务/时间投影/事务与独立会话、三模式与历史界面。开发12+86过/type/lint/build过；配额code映射及错误焦点自验修复。三尺寸主要流程过，GUI执行失败/中断/冲突/多页历史留独立Tester。代码冻结，未宣判通过。\n2026-12-06 首验FAIL retry1/2，三项：UI06运行记录Escape焦点BODY；TC2/UI05持续Quota失败持久running正确但GUI缺保存失败恢复提示；UI01状态圆角999非原型6，三概览缺浅蓝紫青背景。原12及旧86、其余三尺寸36交互/关联F006/7/8通过，type/lint/build过。三最小复现tests/t012/*repro.test.ts，报告.sdd/test-reports/test-T-012.md。\n2026-12-06 retry1修复runtime4文件+UI2文件：实例临时metadata错误通道保留真实running，触发标识还焦，三色概览/6px状态圆角；tech-spec同步兼容契约。开发三复现过+原12/旧66过，三尺寸恢复/重跑/还焦与type/lint/build过，独立复验待执行。\n2026-12-06 retry1独立PASS：三原复现、三尺寸27直接影响检查过；15+旧86去重101条有通过证据（全量首100/101，旧T01008清库连接异常定向原断言补过）。type/lint/build过，AC049/050/063/080–083与TC1–6满足，冻结SHA未变。F009/版本/经验同步，awaiting_user未提交未推进T013。\n2026-12-06 用户“好的，继续”认可T012，允许本地存档后准备T013工单。",
+      "notes": "2026-12-06 T011用户认可并存档4798fe7后，实际派发Tester /root/t012_test_design准备测试文档，solution-designer /root/t012_contracts补FLOW105精确契约；无业务开发派发，step_by_step。\n2026-12-06 solution-designer完成tech-spec:524精确六服务/DTO、北京时间计算、事务失败边界、独立会话、无办公副作用、幂等与旧库兼容，无新体验取舍。自检首行误判AGENTS为主对话，后明确更正看不到主产品原文。\n2026-12-06 Tester独立交回docs/tests/T-012.md与tests/t012四文件：12完整断言+UI01–08，全部AC/TC映射。12收集无skip/todo，01最小红灯缺listSchedules，其他11因-t未执行；Chrome随机端口真实隔离IndexedDB及TS语法检查正常。北京时间等时/晚1ms、事务失败/无副作用/幂等/中断/旧兼容样本已写，尚未业务验收、UI或旧86回归。test_doc written，待用户确认不派Developer。\n2026-12-06 用户确认T012验收清单并授权开发。\n2026-12-06 实际派发/root/t012_runtime与/root/t012_ui，运行时/页面写入互斥，开发前12测试清单已确认。\n2026-12-06 runtime与UI完成9文件：六服务/时间投影/事务与独立会话、三模式与历史界面。开发12+86过/type/lint/build过；配额code映射及错误焦点自验修复。三尺寸主要流程过，GUI执行失败/中断/冲突/多页历史留独立Tester。代码冻结，未宣判通过。\n2026-12-06 首验FAIL retry1/2，三项：UI06运行记录Escape焦点BODY；TC2/UI05持续Quota失败持久running正确但GUI缺保存失败恢复提示；UI01状态圆角999非原型6，三概览缺浅蓝紫青背景。原12及旧86、其余三尺寸36交互/关联F006/7/8通过，type/lint/build过。三最小复现tests/t012/*repro.test.ts，报告.sdd/test-reports/test-T-012.md。\n2026-12-06 retry1修复runtime4文件+UI2文件：实例临时metadata错误通道保留真实running，触发标识还焦，三色概览/6px状态圆角；tech-spec同步兼容契约。开发三复现过+原12/旧66过，三尺寸恢复/重跑/还焦与type/lint/build过，独立复验待执行。\n2026-12-06 retry1独立PASS：三原复现、三尺寸27直接影响检查过；15+旧86去重101条有通过证据（全量首100/101，旧T01008清库连接异常定向原断言补过）。type/lint/build过，AC049/050/063/080–083与TC1–6满足，冻结SHA未变。F009/版本/经验同步，awaiting_user未提交未推进T013。\n2026-12-06 用户“好的，继续”认可T012，允许本地存档后准备T013工单。\n2026-12-06 本地commit eafe9f5，codex/main，22文件，未push；既有设计文档保留。",
       "test_doc_confirmation": "2026-12-06 用户原话：确认"
     },
     {
@@ -1783,6 +1783,10 @@
         {
           "path": "docs/tech-spec.md",
           "section": "当前有效方案（文件首部，撤回历史之前） > FLOW-109 运维工单"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "T-013 工单、设备核实与恢复契约（2026-12-06，FLOW-109 增量细化）"
         }
       ],
       "rules_files": [
@@ -1805,7 +1809,9 @@
         "frontend/tests/t013/",
         "docs/tests/T-013.md",
         "docs/acceptance/T-013.md",
-        "docs/tests/T-013-impl.md"
+        "docs/tests/T-013-impl.md",
+        "docs/version-history.md",
+        "docs/acceptance/F-010.md"
       ],
       "dependencies": [
         "T-012"
@@ -1830,10 +1836,11 @@
         }
       ],
       "externalServices": [],
-      "status": "pending",
-      "retry_count": 0,
-      "test_doc_status": "pending",
-      "notes": ""
+      "status": "passed",
+      "retry_count": 1,
+      "test_doc_status": "confirmed",
+      "notes": "2026-12-06 T012用户认可并存档eafe9f5后，实际派发/root/t013_contracts细化FLOW109精确契约，/root/t013_test_design准备测试清单与断言。step_by_step，未派Developer。\n2026-12-06 契约设计完成tech-spec:659，十二服务/门禁/版本时间线/入口故障旧兼容，无新产品取舍，关闭失败UI留输入服务零写入，附件仅元信息。测试发现全局模态64px与原型局部56/24差异，按用户原型优先要求明确T013沿用56/24并同步ui-style。\n2026-12-06 Tester交回docs/tests/T-013.md与tests/t013四文件：18完整断言/UI01–07三尺寸21清单，覆盖全部AC/TC与事务/冲突/刷新/办公隔离/旧兼容。18收集退出0，01最小预期红灯缺listTickets，真实Chrome/IDB正常，其余未执行；新TS语法过，未跑旧101或UI。无契约gap，待用户确认，不派Developer。\n开发前SHA256：docs/tests/T-013.md=7353a8d29f4e031bfc792e8e2c2a17ca8eea9e5ae8ad9baf0e91cd689bc11121；contracts.test.ts=fff3b4b9fe08b79bef49283ae60114d348701c013af87a55ebcd9b424d40b4c1；ticket-cases.ts=172377cc8f40c5e542b8e968a3064a50c5ff6f14bdf8495e397fb208e3d8d523；ui-host.html=686a884cd3ed717d1cc3bd34170a67197f7c81f74249b02e5bf05e75314cf0d4；ui-host.tsx=55265616e11e05e74672fe0fc39e62206760f7cd094ce43366ddefce4986194b。\n2026-12-06 用户确认T013测试清单并授权开发。\n2026-12-06 实际派发/root/t013_runtime与/root/t013_ui，运行时与UI范围互斥，前序业务与用户库保留。\n2026-12-06 runtime自验17/18，T01317办公回执断言receipt.status与既有OfficeMutation.action.state不符，交原Tester复核测试；不计retry。UI不依赖部分继续实现。\n2026-12-06 Tester复核已改测试代码：OfficeMutation.action.state字段修正，预期未变，定向修前fail修后1pass；无产品变更不计retry。测试文档SHA更新c620287c104f4d444b40e590ab58e608b51113449edb8a520fce71969a370d76，ticket-cases SHA398301c2c6d0fae37de16c4007325ef9e954800e140f560758dc636f3fdacff0。\n2026-12-06 UI与runtime实现7文件冻结：runtime18+旧101全过，UI三尺寸主链路/故障冲突/附件元信息/dirty焦点/设备入口/办公隔离自验过，最终type/lint/build过。全部筛选UI组合与真人IME未穷举。交独立Tester，不以开发自查宣判通过。\n2026-12-06 首次独立FAIL retry1/2：AC056项目筛选/状态优先级清全部传undefined导致筛选参数无效；核实表单缺修正临时身份/关联目录设备控件，与精确契约不符。新复现3+1红灯。其余119/119/type/lint/build、三尺寸流程/故障冲突焦点/原型/入口分流过。报告.sdd/test-reports/test-T-013.md，定点UI修复。\n2026-12-06 retry1仅V2TicketsPage.tsx，筛选移除undefined保owner=null、核实修正/关联和身份变化重置；开发原4红灯→4/4通过，三尺寸相关状态故障/dirty/焦点/刷新过，type/lint/build过，待独立复验。\n2026-12-06 retry1独立PASS：22+旧101=123/123含4原复现，三尺寸15/15直接影响检查过；type/lint/build过，测试SHA未变仅派发UI变化。登录加载超时初次未进入断言，完整串行同例通过；首验FAIL保留。F010/版本/筛选经验同步，awaiting_user未提交未推进T014。\n2026-12-07 用户“好的，继续”认可T013，允许存档后准备T014。",
+      "test_doc_confirmation": "2026-12-06 用户原话：确认"
     },
     {
       "id": "T-014",

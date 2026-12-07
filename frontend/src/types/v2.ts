@@ -1,3 +1,5 @@
+import type {TicketServices,TicketCatalog,TicketEntity,TicketEvent} from './tickets';
+export * from './tickets';
 import type {ScheduleServices,ScheduleEntity,ScheduleRunItem,SchedulePersistenceError} from './schedules';
 export * from './schedules';
 import type {SkillServices,SkillContent,SkillSummary,SkillDraft,SkillVersion,SkillHistorySnapshot} from './skills';
@@ -48,8 +50,8 @@ export type RunStageId='scope'|'retrieve'|'compose';
 export interface V2RunProgress {beforeStage(p:{requestId:string;runId:string;stageId:RunStageId}):Promise<void>}
 export interface Run {id:string;taskId:string;messageId:string;status:'processing'|'completed'|'failed'|'interrupted';steps:{id:string;label:string;status:RunStepStatus}[];answer:Answer|null;error_code:string|null;retryable:boolean;revision:number}
 export interface Result<T> {success:boolean;data:T|null;error:{code:string;message:string}|null;error_code:string|null;message:string|null;timestamp:string;request_id:string;metadata:{simulation:true;persistenceErrors?:SchedulePersistenceError[]};pagination?:{page:number;page_size:number;total:number}}
-export interface V2Fixtures {skills?:SkillContent[];knowledgeV2?:KnowledgeFixtures;experts:{id:string;name:string}[];projects:{id:string;name:string}[];scenarios:{id:string;expertId:string;prompt:string;kind:'knowledge'|'device'|'business'|'office';officeScenario?:OfficeScenario;recommendation?:boolean}[];knowledge:{id:string;projectIds:string[];company:boolean;enabled:boolean;text:string}[];sales:{projectId:string;period:string;metric:string;value:number;unit:string}[]}
-export interface State extends KnowledgeState {schedules:Record<string,ScheduleEntity>;scheduleRuns:Record<string,ScheduleRunItem>;skills:Record<string,{skill:SkillSummary;draft:SkillDraft|null}>;skillVersions:Record<string,SkillVersion>;skillHistorySnapshots:Record<string,SkillHistorySnapshot>;skillsInitialized:boolean;officeActions:Record<string,OfficeAction>;officeEvents:Record<string,OfficeEvent>;tickets:Record<string,unknown>;ticketEvents:Record<string,unknown>;answerSources:Record<string,AnswerSources>;drafts:Record<string,Draft>;tasks:Record<string,TaskSummary>;messages:Record<string,Message>;runs:Record<string,Run & {requestId:string;origin?:'schedule';scenarioId?:string;officeIntent?:OfficeRunIntent;owner:string}>;attachments:Record<string,Attachment & {blob:Blob}>;requests:Record<string,{signature:string;data:unknown}>}
+export interface V2Fixtures {ticketCatalog?:TicketCatalog;skills?:SkillContent[];knowledgeV2?:KnowledgeFixtures;experts:{id:string;name:string}[];projects:{id:string;name:string}[];scenarios:{id:string;expertId:string;prompt:string;kind:'knowledge'|'device'|'business'|'office';officeScenario?:OfficeScenario;recommendation?:boolean}[];knowledge:{id:string;projectIds:string[];company:boolean;enabled:boolean;text:string}[];sales:{projectId:string;period:string;metric:string;value:number;unit:string}[]}
+export interface State extends KnowledgeState {schedules:Record<string,ScheduleEntity>;scheduleRuns:Record<string,ScheduleRunItem>;skills:Record<string,{skill:SkillSummary;draft:SkillDraft|null}>;skillVersions:Record<string,SkillVersion>;skillHistorySnapshots:Record<string,SkillHistorySnapshot>;skillsInitialized:boolean;officeActions:Record<string,OfficeAction>;officeEvents:Record<string,OfficeEvent>;tickets:Record<string,TicketEntity>;ticketEvents:Record<string,TicketEvent>;answerSources:Record<string,AnswerSources>;drafts:Record<string,Draft>;tasks:Record<string,TaskSummary>;messages:Record<string,Message>;runs:Record<string,Run & {requestId:string;origin?:'schedule';scenarioId?:string;officeIntent?:OfficeRunIntent;owner:string}>;attachments:Record<string,Attachment & {blob:Blob}>;requests:Record<string,{signature:string;data:unknown}>}
 export interface V2Repository {transact<T>(change:(state:State)=>T,beforeCommit?:()=>void):Promise<T>;read():Promise<State>;close():Promise<void>;inspectCounts():Promise<Record<string,number>>}
 export type V2FaultInput = {requestId:string;point:'beforeCommit'|'runBeforeComplete';error:'QuotaExceededError'|'OperationError'} | {requestId:string;point:'knowledgeSearch'|'versionRead';error:'OperationError'};
 export interface V2FaultController {failNext(input:V2FaultInput):void;clear():void;consume(requestId:string,point:string):void}
@@ -57,7 +59,7 @@ export interface V2Dependencies {repository:V2Repository;fixtures:V2Fixtures;clo
 export type Request = {requestId:string};
 export type DraftWrite = Request & {draftId:string;expectedRevision:number};
 export type Sent = {taskId:string;messageId:string;runId:string};
-export interface V2Services extends KnowledgeServices,SkillServices,ScheduleServices {
+export interface V2Services extends KnowledgeServices,SkillServices,ScheduleServices,TicketServices {
  createOfficeAction(p:Request & {taskId:string;scenario:OfficeScenario;fields?:OfficePatch}):Promise<Result<OfficeMutation>>;
  updateOfficeAction(p:Request & {itemId:string;expectedRevision:number;patch:OfficePatch}):Promise<Result<OfficeMutation>>;
  readOfficeAction(p:Request & {itemId:string}):Promise<Result<OfficeAction>>;

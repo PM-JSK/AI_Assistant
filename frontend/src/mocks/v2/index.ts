@@ -1,3 +1,4 @@
+import {createTicketAdapter} from './tickets';
 import {createScheduleAdapter,syncScheduleRun} from './schedules';
 import {createSkillAdapter} from './skills';
 import {createOfficeOperations,officeSignature,isOfficeKnowledgeQuestion} from './office';
@@ -156,6 +157,7 @@ export function createSimulationAdapter({repository,fixtures,clock,faults,runPro
   }
  };
  const svc:V2Services={
+ ...createTicketAdapter({repository,fixtures,clock,faults}),
  ...createScheduleAdapter({repository,fixtures,clock,faults,runProgress},owner,execute,steps,persistenceErrors),
  ...createSkillAdapter({repository,fixtures,clock,faults}),
  ...knowledge,
